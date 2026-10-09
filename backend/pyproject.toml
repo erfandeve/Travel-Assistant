@@ -10,7 +10,8 @@ extend-exclude = ["migrations", "mongo_migrations", ".venv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "BLE", "SIM", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003", "RUF012", "S101"]
+# E501: Black owns line length; long Persian string literals are left intact.
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "RUF012", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S105", "S106"]

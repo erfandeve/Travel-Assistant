@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.places",
+    "apps.chat",
 ]
 
 MIDDLEWARE = [
@@ -183,14 +184,28 @@ CACHES = {
 }
 
 # --- OpenAI (values only; never logged) --------------------------------------
+# Admins can override model/limits at runtime via SiteSettings; these are the defaults.
 
 OPENAI_API_KEY = env_str("OPENAI_API_KEY")
-OPENAI_MODEL = env_str("OPENAI_MODEL", "")
-OPENAI_TEMPERATURE = env_float("OPENAI_TEMPERATURE", 0.4)
-OPENAI_MAX_OUTPUT_TOKENS = env_int("OPENAI_MAX_OUTPUT_TOKENS", 4000)
+OPENAI_BASE_URL = env_str("OPENAI_BASE_URL")  # optional proxy/gateway
+OPENAI_MODEL = env_str("OPENAI_MODEL") or "gpt-6.1-sol"
+OPENAI_SUMMARY_MODEL = env_str("OPENAI_SUMMARY_MODEL") or "gpt-6-luna"
+OPENAI_REASONING_EFFORT = env_str("OPENAI_REASONING_EFFORT") or "low"
+# Empty = don't send temperature (many reasoning models reject it).
+OPENAI_TEMPERATURE = env_str("OPENAI_TEMPERATURE", "")
+OPENAI_MAX_OUTPUT_TOKENS = env_int("OPENAI_MAX_OUTPUT_TOKENS", 6000)
+OPENAI_MAX_TOKENS_PER_REQUEST = env_int("OPENAI_MAX_TOKENS_PER_REQUEST", 60000)
 OPENAI_MAX_TOOL_ROUNDS = env_int("OPENAI_MAX_TOOL_ROUNDS", 6)
-OPENAI_TIMEOUT_SECONDS = env_float("OPENAI_TIMEOUT_SECONDS", 60)
+OPENAI_TIMEOUT_SECONDS = env_float("OPENAI_TIMEOUT_SECONDS", 90)
+OPENAI_MAX_RETRIES = env_int("OPENAI_MAX_RETRIES", 2)
+# USD per 1M tokens: [input, cached_input, output]. Used only for cost estimates.
+OPENAI_PRICING = env_str(
+    "OPENAI_PRICING",
+    '{"gpt-6.1-sol": [2, 0.1, 10], "gpt-6-luna": [0.1, 0.01, 0.5], "gpt-6-astra": [10, 1, 50]}',
+)
 CHAT_HISTORY_MESSAGES = env_int("CHAT_HISTORY_MESSAGES", 12)
+CHAT_MAX_MESSAGE_CHARS = env_int("CHAT_MAX_MESSAGE_CHARS", 2000)
+CHAT_DAILY_MESSAGE_LIMIT = env_int("CHAT_DAILY_MESSAGE_LIMIT", 100)
 
 # --- Security hardening for non-debug deploys --------------------------------
 
@@ -206,4 +221,6 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env_str("LOG_LEVEL", "INFO")},
+    # HTTP client libraries log every request at INFO; keep them quiet.
+    "loggers": {name: {"level": "WARNING"} for name in ("httpx", "httpx2", "openai", "httpcore")},
 }

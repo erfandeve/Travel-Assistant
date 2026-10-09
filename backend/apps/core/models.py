@@ -26,6 +26,19 @@ class SiteSettings(models.Model):
     rating_prior_mean = models.FloatField("میانگین پیش‌فرض امتیاز کاربران", default=3.5)
     rating_prior_weight = models.FloatField("وزن میانگین پیش‌فرض", default=5)
 
+    # AI overrides — blank/null means "use the environment variable".
+    ai_model = models.CharField("مدل هوش مصنوعی", max_length=80, blank=True)
+    ai_summary_model = models.CharField("مدل خلاصه‌سازی", max_length=80, blank=True)
+    ai_reasoning_effort = models.CharField("سطح استدلال", max_length=10, blank=True)
+    ai_temperature = models.FloatField("temperature", null=True, blank=True)
+    ai_max_output_tokens = models.PositiveIntegerField(
+        "سقف توکن خروجی هر درخواست", null=True, blank=True
+    )
+    ai_max_tool_rounds = models.PositiveSmallIntegerField("سقف دور ابزارها", null=True, blank=True)
+    ai_daily_message_limit = models.PositiveIntegerField(
+        "سقف پیام روزانه‌ی هر کاربر", null=True, blank=True
+    )
+
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

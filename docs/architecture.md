@@ -102,3 +102,71 @@ source changes and old files are removed on replace/delete.
 | `manage/places/{id}/approve|reject|suspend|feature|score/` | admin |
 | `admin/users/`, `admin/settings/` | admin |
 | `saved/` | owner of the saved items |
+
+## AI core (phase 3, `apps/chat`)
+
+### Model choice
+Defaults (all overridable via env and, at runtime, by admins in `SiteSettings`):
+
+| Purpose | Model | Why |
+| --- | --- | --- |
+| Chat answers | `gpt-6.1-sol`, `reasoning.effort=low` | OpenAI's balanced model; ~5× cheaper than the flagship `gpt-6-astra`, fast enough for chat |
+| Conversation summaries | `gpt-6-luna` | Cheapest model; summaries are simple |
+
+Measured on the seed data: a "burgers in Tehran" answer ≈ 16 s / $0.017; a full 3-day Gorgan
+itinerary (14 tool calls) ≈ 54 s / $0.058. `temperature` is only sent when configured; if a model
+rejects it, the gateway retries without it automatically.
+
+### Flow of one turn (`ai/orchestrator.py`)
+
+```
+user msg ─► instructions (versioned prompt + live context) + history (summary + last N)
+          ─► Responses API (stream, tools, strict json_schema reply, store=false)
+               ├─ function calls ─► tools (DB, approved places only) ─► function_call_output ─┐
+               │                                                                              │
+               └─ final JSON {text, blocks, suggestions, intent} ◄────── up to N rounds ─────┘
+          ─► server validation & hydration (hydrate.py) ─► SSE block events ─► persist
+```
+
+* **Tools** (`ai/tools.py`): `search_places`, `get_place_details`, `get_menu`, `get_activities`,
+  `list_cities_with_data`. Strict schemas with live enums for category/tag slugs.
+* **Structured output** (`ai/schemas.py`): `AssistantReply` (Pydantic → strict JSON schema).
+  The model only references IDs; it never sends names, photos or prices to the user.
+* **Re-validation** (`ai/hydrate.py`): every `place_id` must exist and be approved; menu items and
+  activities must belong to that place; all prices come from the DB; itinerary totals, per-category
+  spend, targets (budget split) and remaining budget are recomputed server-side (`ai/budget.py`);
+  over-budget plans get a warning notice; places likely closed at the scheduled time get a warning.
+  Every inconsistency is stored in `Message.validation_issues` for admin review.
+* **Streaming text**: the reply's `text` field comes first in the schema; `ai/json_stream.py`
+  decodes it incrementally from the JSON deltas, so users read the answer while blocks generate.
+* **Limits**: per-user throttle (`THROTTLE_CHAT`), daily message cap, one active stream per user,
+  `max_output_tokens` per call, total token cap per request, tool-round cap (last round forces an
+  answer with `tool_choice=none`), message length cap.
+* **Memory**: last `CHAT_HISTORY_MESSAGES` messages verbatim (assistant messages include a compact
+  digest of shown places with their IDs so follow-ups like "show me the second one's menu" work) +
+  a rolling summary written by the summary model once older messages fall out of the window.
+* **Privacy**: `store=false` (reasoning state is carried with `reasoning.encrypted_content`); the
+  API key lives only in backend env; HTTP client loggers are silenced.
+
+### SSE protocol — `POST /api/v1/chat/stream/`
+
+Body: `{content, conversation_id?}` or `{conversation_id, regenerate_message_id}`.
+
+| Event | Data |
+| --- | --- |
+| `meta` | `{conversation_id, title, user_message_id, assistant_message_id}` |
+| `status` | `{stage: "tool" \| "thinking", tool?, label}` — Persian progress text |
+| `delta` | `{text}` — append to the answer |
+| `block` | `{index, block}` — hydrated UI block (`place_list`, `place_detail`, `menu`, `itinerary`, `notice`) |
+| `suggestions` | `{items: string[]}` |
+| `done` | `{status: "complete" \| "stopped", message_id, usage?}` |
+| `error` | `{code, message, retry_after?}` — `message` is user-facing Persian |
+
+Pre-stream failures return JSON with an HTTP status: 400 validation, 401, 404 foreign
+conversation, 409 another stream running, 429 throttled/daily cap, 503 AI not configured.
+Closing the connection (stop button) aborts the upstream OpenAI stream and saves the partial
+answer as `stopped`. Under ASGI the turn runs in a worker thread bridged to an async generator
+(Django would otherwise buffer a sync stream); 15 s heartbeats keep proxies from timing out.
+
+Other endpoints: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` search, pinned first),
+`GET /api/v1/chat/suggestions/` (starter prompts based on cities with data).

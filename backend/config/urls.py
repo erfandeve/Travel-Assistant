@@ -16,6 +16,7 @@ api_v1 = [
     path("auth/", include("apps.accounts.urls")),
     path("admin/settings/", SiteSettingsView.as_view(), name="admin-settings"),
     path("", include("apps.places.urls")),
+    path("", include("apps.chat.urls")),
 ]
 
 urlpatterns = [

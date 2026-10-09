@@ -65,6 +65,8 @@ npm install
 npm run dev
 ```
 
+> **نکته‌ی مهم دسترسی:** API شرکت OpenAI درخواست‌هایی را که از IPهای ایران ارسال شوند رد می‌کند. سرور بک‌اند باید خارج از ایران میزبانی شود، یا `OPENAI_BASE_URL` به یک gateway معتبر اشاره کند.
+
 ## داده‌ی اولیه (seed)
 
 | دستور | کار |
@@ -91,8 +93,12 @@ npm run dev
 | `SERVE_MEDIA` | سرو فایل‌های آپلودی توسط خود جنگو |
 | `THROTTLE_AUTH` / `THROTTLE_CHAT` | محدودیت تعداد درخواست |
 | `OPENAI_API_KEY` | کلید OpenAI — **فقط سمت سرور**، هرگز commit نشود |
-| `OPENAI_MODEL` / `OPENAI_TEMPERATURE` / `OPENAI_MAX_OUTPUT_TOKENS` / `OPENAI_MAX_TOOL_ROUNDS` | تنظیمات مدل |
-| `CHAT_HISTORY_MESSAGES` | تعداد پیام‌های اخیر ارسالی به مدل |
+| `OPENAI_BASE_URL` | اختیاری؛ برای عبور از gateway یا پروکسی |
+| `OPENAI_MODEL` / `OPENAI_SUMMARY_MODEL` | مدل پاسخ‌گویی (پیش‌فرض `gpt-6.1-sol`) و مدل خلاصه‌سازی (پیش‌فرض `gpt-6-luna`) |
+| `OPENAI_REASONING_EFFORT` / `OPENAI_TEMPERATURE` | سطح استدلال (پیش‌فرض `low`)؛ temperature فقط وقتی مقدار داشته باشد ارسال می‌شود |
+| `OPENAI_MAX_OUTPUT_TOKENS` / `OPENAI_MAX_TOKENS_PER_REQUEST` / `OPENAI_MAX_TOOL_ROUNDS` | سقف توکن هر فراخوانی، سقف کل توکن هر درخواست و سقف دور ابزارها |
+| `OPENAI_PRICING` | قیمت هر میلیون توکن برای محاسبه‌ی هزینه در پنل ادمین |
+| `CHAT_HISTORY_MESSAGES` / `CHAT_MAX_MESSAGE_CHARS` / `CHAT_DAILY_MESSAGE_LIMIT` | حافظه‌ی گفتگو، حداکثر طول پیام و سقف پیام روزانه‌ی هر کاربر |
 
 ### فرانت‌اند (`frontend/.env.local`)
 
@@ -117,7 +123,7 @@ cd frontend && npm run lint && npm run typecheck && npm run format:check
 
 - [x] فاز ۱ — زیرساخت، اتصال MongoDB، Next.js راست‌چین، احراز هویت JWT با نقش‌ها
 - [x] فاز ۲ — لایه‌ی داده، CRUD، آپلود تصویر، seed، رتبه‌بندی
-- [ ] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
+- [x] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
 - [ ] فاز ۴ — رابط چت
 - [ ] فاز ۵ — صاحب کسب‌وکار
 - [ ] فاز ۶ — پنل ادمین
