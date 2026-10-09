@@ -123,6 +123,15 @@ class TagSerializer(serializers.ModelSerializer):
         model = Tag
         fields = ["id", "name", "slug", "kind"]
 
+    def validate_slug(self, value):
+        if (
+            self.instance
+            and value != self.instance.slug
+            and Place.objects.filter(tags__contains=[self.instance.slug]).exists()
+        ):
+            raise serializers.ValidationError("نامک تگی که در مکان‌ها استفاده شده قابل تغییر نیست.")
+        return value
+
 
 # --- Place children -------------------------------------------------------------
 

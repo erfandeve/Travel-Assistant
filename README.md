@@ -31,6 +31,7 @@ docker compose --profile dev up --build
 | --- | --- |
 | فرانت‌اند | http://localhost:3000 |
 | API و مستندات Swagger | http://localhost:8000/api/docs/ |
+| پنل مدیریت | http://localhost:3000/admin (فقط نقش «مدیر») |
 | Django admin (پشتیبان) | http://localhost:8000/django-admin/ |
 | mongo-express (فقط پروفایل dev) | http://localhost:8081 |
 
@@ -126,7 +127,7 @@ cd frontend && npm run lint && npm run typecheck && npm run format:check && npm 
 - [x] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
 - [x] فاز ۴ — رابط چت
 - [x] فاز ۵ — صاحب کسب‌وکار
-- [ ] فاز ۶ — پنل ادمین
+- [x] فاز ۶ — پنل ادمین
 - [ ] فاز ۷ — پرداخت نهایی
 
 جزئیات معماری: [docs/architecture.md](docs/architecture.md)

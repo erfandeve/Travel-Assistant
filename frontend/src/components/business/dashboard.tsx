@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { businessApi, businessKeys, type ManagedPlace } from "@/lib/api/business";
 import { errorMessage } from "@/lib/api/errors";
-import { formatJalaliDate, toFaDigits } from "@/lib/format";
+import { formatDecimal, formatJalaliDate, toFaDigits } from "@/lib/format";
 
 import { StatusBadge, StatusMessage } from "./status-badge";
 
@@ -94,7 +94,7 @@ function PlaceSummaryCard({ place }: { place: ManagedPlace }) {
       icon: StarIcon,
       label: "امتیاز کاربران",
       value: place.user_rating_count
-        ? `${toFaDigits(place.user_rating_avg.toFixed(1))} (${toFaDigits(place.user_rating_count)})`
+        ? `${formatDecimal(place.user_rating_avg)} (${toFaDigits(place.user_rating_count)})`
         : "—",
     },
     { icon: BookmarkIcon, label: "ذخیره توسط کاربران", value: toFaDigits(place.saved_count) },

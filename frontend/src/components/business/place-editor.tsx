@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -78,7 +78,14 @@ function toForm(place: ManagedPlace): PlaceFormInput {
   };
 }
 
-export function PlaceEditor({ id }: { id: string }) {
+interface EditorOptions {
+  backHref?: string;
+  backLabel?: string;
+  /** Extra panel rendered under the header (admins: moderation controls). */
+  renderExtra?: (place: ManagedPlace) => ReactNode;
+}
+
+export function PlaceEditor({ id, ...options }: { id: string } & EditorOptions) {
   const query = useQuery({ queryKey: businessKeys.place(id), queryFn: () => businessApi.get(id) });
 
   if (query.isPending) {
@@ -108,10 +115,15 @@ export function PlaceEditor({ id }: { id: string }) {
       />
     );
   }
-  return <Editor place={query.data} />;
+  return <Editor place={query.data} {...options} />;
 }
 
-function Editor({ place }: { place: ManagedPlace }) {
+function Editor({
+  place,
+  backHref = "/business/dashboard",
+  backLabel = "داشبورد",
+  renderExtra,
+}: { place: ManagedPlace } & EditorOptions) {
   const qc = useQueryClient();
   const form = useForm<PlaceFormInput, unknown, PlaceFormValues>({
     resolver: zodResolver(placeFormSchema),
@@ -146,10 +158,10 @@ function Editor({ place }: { place: ManagedPlace }) {
     <div className="space-y-6">
       <div className="space-y-3">
         <Link
-          href="/business/dashboard"
+          href={backHref}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowRightIcon className="size-4" /> داشبورد
+          <ArrowRightIcon className="size-4" /> {backLabel}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">{place.name}</h1>
@@ -160,6 +172,7 @@ function Editor({ place }: { place: ManagedPlace }) {
           reason={place.status_reason}
           adminNote={place.admin_note}
         />
+        {renderExtra?.(place)}
       </div>
 
       <Tabs defaultValue="basics">
@@ -217,7 +230,7 @@ function Editor({ place }: { place: ManagedPlace }) {
         </div>
       </Tabs>
 
-      <DangerZone place={place} />
+      <DangerZone place={place} afterDelete={backHref} />
     </div>
   );
 }
@@ -477,7 +490,7 @@ function ActivitiesTab({ placeId }: { placeId: string }) {
   );
 }
 
-function DangerZone({ place }: { place: ManagedPlace }) {
+function DangerZone({ place, afterDelete }: { place: ManagedPlace; afterDelete: string }) {
   const router = useRouter();
   const qc = useQueryClient();
   const remove = useMutation({
@@ -485,7 +498,7 @@ function DangerZone({ place }: { place: ManagedPlace }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: businessKeys.places });
       toast.success("کسب‌وکار حذف شد.");
-      router.push("/business/dashboard");
+      router.push(afterDelete);
     },
     onError: (e) => toast.error(errorMessage(e)),
   });

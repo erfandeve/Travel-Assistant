@@ -1,6 +1,6 @@
 import { StarIcon } from "lucide-react";
 
-import { formatTomanCompact, toFaDigits } from "@/lib/format";
+import { formatDecimal, formatTomanCompact, toFaDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function RatingBadge({
@@ -18,10 +18,10 @@ export function RatingBadge({
   return (
     <span
       className={cn("inline-flex items-center gap-1 text-sm font-semibold", className)}
-      aria-label={`امتیاز ${toFaDigits(avg.toFixed(1))} از ۵ بر اساس ${toFaDigits(count)} نظر`}
+      aria-label={`امتیاز ${formatDecimal(avg)} از ۵ بر اساس ${toFaDigits(count)} نظر`}
     >
       <StarIcon className="size-4 fill-saffron text-saffron" aria-hidden />
-      {toFaDigits(avg.toFixed(1))}
+      {formatDecimal(avg)}
       <span className="text-xs font-normal text-muted-foreground">({toFaDigits(count)})</span>
     </span>
   );

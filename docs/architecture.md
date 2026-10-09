@@ -219,3 +219,18 @@ Other endpoints: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` search, p
   admin notes and stats (AI recommendations, rating, saves, reviews). **Editor**
   `/business/places/[id]`: tabbed editing that reuses the wizard's field components; photos, menu
   and activities save live; editing a rejected place resubmits it for review; delete with confirm.
+
+## Admin panel (phase 6, `/admin`, admin role only)
+
+| Page | What it does |
+| --- | --- |
+| `/admin` | Stat tiles (pending, active places, users, messages, tokens, estimated cost, failed answers) and per-day bar charts (messages, tokens, cost) aggregated in MongoDB by Tehran date (`GET /admin/stats/?days=`) |
+| `/admin/queue` | Pending places, oldest last; one-click approve, reject with a required reason |
+| `/admin/places`, `/new`, `/[id]` | Filterable table (search, status, city, category); admin create (approved, ownerless); full editor reused from the business dashboard plus a moderation panel (approve/reject/suspend, featured, admin-score slider, note to owner) |
+| `/admin/users` | Search/filter, change role, deactivate (not yourself) |
+| `/admin/taxonomy`, `/admin/geo` | Category tree, tags, provinces and cities CRUD. Deleting rows that places depend on returns a Persian 400; in-use tag slugs can't be deleted or renamed (places store slugs) |
+| `/admin/conversations` | Read-only review with tool calls, server validation issues, intent, tokens, cost and latency per answer; filter to conversations with errors |
+| `/admin/settings` | Ranking weights (recomputes all rank scores), AI model/limits overrides showing effective values and whether the API key is configured, versioned system prompt editor (append-only history, activate any version, revert to the bundled default) |
+
+Charts follow single-series rules: one hue, no legend, recessive baseline, rounded data ends,
+per-bar hover/focus tooltip and a screen-reader table; RTL time runs right → left.

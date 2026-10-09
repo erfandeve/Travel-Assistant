@@ -179,6 +179,13 @@ class TagViewSet(viewsets.ModelViewSet):
     lookup_field = "slug"
     pagination_class = None
 
+    def perform_destroy(self, instance):
+        # Places store tag slugs (not FKs), so an in-use tag would leave dangling slugs.
+        used = Place.objects.filter(tags__contains=[instance.slug]).count()
+        if used:
+            raise ValidationError(f"این تگ در {used} مکان استفاده شده و قابل حذف نیست.")
+        instance.delete()
+
 
 # --- Public places ------------------------------------------------------------------------
 

@@ -233,3 +233,16 @@ def test_owner_dashboard_stats(auth_api, owner, make_user, make_place):
     place.reviews.create(user=fan, rating=5)
     data = auth_api(owner).get(f"{MANAGE}{place.pk}/").data
     assert (data["ai_recommendation_count"], data["saved_count"], data["review_count"]) == (7, 1, 1)
+
+
+def test_protected_deletes_return_persian_400(auth_api, admin_user, make_place, geo):
+    make_place(city=geo["gorgan"], tags=["burger"])
+    client = auth_api(admin_user)
+    res = client.delete("/api/v1/cities/gorgan/")
+    assert res.status_code == 400
+    assert "وابسته" in res.data["detail"]
+    assert client.delete("/api/v1/tags/burger/").status_code == 400
+    assert (
+        client.patch("/api/v1/tags/burger/", {"slug": "burgers"}, format="json").status_code == 400
+    )
+    assert client.delete("/api/v1/tags/pizza/").status_code == 204

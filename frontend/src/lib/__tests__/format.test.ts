@@ -26,3 +26,11 @@ describe("format helpers", () => {
     expect(formatJalaliDate("2026-10-09T08:00:00Z")).toBe("۱۷ مهر ۱۴۰۵");
   });
 });
+
+describe("formatDecimal", () => {
+  it("uses the Persian decimal separator", async () => {
+    const { formatDecimal } = await import("@/lib/format");
+    expect(formatDecimal(4.8)).toBe("۴٫۸");
+    expect(formatDecimal(10, 2)).toBe("۱۰٫۰۰");
+  });
+});

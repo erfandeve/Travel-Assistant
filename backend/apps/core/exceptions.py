@@ -6,6 +6,7 @@ Shape: {"detail": "<human message>", "code": "<machine code>", "errors": {field:
 import logging
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import ProtectedError, RestrictedError
 from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.response import Response
@@ -43,7 +44,11 @@ def _code_for(exc) -> str:
 
 
 def persian_exception_handler(exc, context):
-    if isinstance(exc, Http404):
+    if isinstance(exc, ProtectedError | RestrictedError):
+        exc = exceptions.ValidationError(
+            {"detail": "این مورد به داده‌های دیگری (مثلاً مکان‌ها) وابسته است و قابل حذف نیست."}
+        )
+    elif isinstance(exc, Http404):
         exc = exceptions.NotFound()
     elif isinstance(exc, PermissionDenied):
         exc = exceptions.PermissionDenied()

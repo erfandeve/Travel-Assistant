@@ -90,3 +90,12 @@ export function formatRelative(value: string | number | Date, now = Date.now()):
   if (abs < 7 * 86400) return relative.format(Math.round(diffSec / 86400), "day");
   return formatJalaliDate(value);
 }
+
+/** 4.8 → «۴٫۸» (Persian digits and decimal separator). */
+export function formatDecimal(value: number, fractionDigits = 1): string {
+  return new Intl.NumberFormat("fa-IR", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+    useGrouping: false,
+  }).format(value);
+}
