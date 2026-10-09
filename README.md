@@ -1,0 +1,114 @@
+# دستیار هوش مصنوعی سفر و معرفی مکان‌ها
+
+یک دستیار گفتگومحور فارسی (شبیه ChatGPT) برای برنامه‌ریزی سفر و پیدا کردن رستوران، کافه، مراکز تفریحی و… در شهرهای ایران. پیشنهادها **فقط** از مکان‌های ثبت‌شده در دیتابیس خودمان می‌آیند.
+
+> نام محصول هنوز نهایی نشده است. فقط `APP_NAME` (بک‌اند) و `NEXT_PUBLIC_APP_NAME` (فرانت‌اند) را عوض کنید.
+
+## ساختار مخزن
+
+```
+backend/    Django 6.1 + DRF + django-mongodb-backend (فقط MongoDB)
+frontend/   Next.js 16 (App Router) + TypeScript + Tailwind 4 + shadcn/ui (راست‌چین)
+docs/       مستندات معماری و تصمیم‌ها
+docker-compose.yml
+```
+
+## پیش‌نیازها
+
+- Python 3.13+ و Node.js 22+
+- MongoDB 8 (محلی یا از طریق Docker)
+- یا فقط Docker و Docker Compose
+
+## راه‌اندازی با Docker
+
+```bash
+cp backend/.env.example backend/.env      # مقادیر را پر کنید (OPENAI_API_KEY و DJANGO_SECRET_KEY)
+cp .env.example .env                      # اختیاری
+docker compose --profile dev up --build
+```
+
+| سرویس | آدرس |
+| --- | --- |
+| فرانت‌اند | http://localhost:3000 |
+| API و مستندات Swagger | http://localhost:8000/api/docs/ |
+| Django admin (پشتیبان) | http://localhost:8000/django-admin/ |
+| mongo-express (فقط پروفایل dev) | http://localhost:8081 |
+
+ساخت مدیر سایت:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
+```
+
+## راه‌اندازی محلی (بدون Docker)
+
+**بک‌اند**
+
+```bash
+cd backend
+python3.13 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver 8000
+```
+
+**فرانت‌اند**
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+## متغیرهای محیطی
+
+### بک‌اند (`backend/.env`)
+
+| متغیر | توضیح |
+| --- | --- |
+| `APP_NAME` | نام محصول |
+| `DJANGO_SECRET_KEY` / `DJANGO_DEBUG` / `DJANGO_ALLOWED_HOSTS` | تنظیمات پایه‌ی جنگو |
+| `MONGODB_URI` / `MONGODB_DB_NAME` | اتصال MongoDB |
+| `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` | طول عمر توکن‌ها |
+| `JWT_REFRESH_REUSE_GRACE_SECONDS` | مهلت استفاده‌ی هم‌زمان از refresh token چرخیده‌شده |
+| `PUBLIC_BACKEND_URL` | آدرس عمومی بک‌اند برای ساخت لینک تصاویر |
+| `STORAGE_BACKEND` | `local` یا `s3` |
+| `SERVE_MEDIA` | سرو فایل‌های آپلودی توسط خود جنگو |
+| `THROTTLE_AUTH` / `THROTTLE_CHAT` | محدودیت تعداد درخواست |
+| `OPENAI_API_KEY` | کلید OpenAI — **فقط سمت سرور**، هرگز commit نشود |
+| `OPENAI_MODEL` / `OPENAI_TEMPERATURE` / `OPENAI_MAX_OUTPUT_TOKENS` / `OPENAI_MAX_TOOL_ROUNDS` | تنظیمات مدل |
+| `CHAT_HISTORY_MESSAGES` | تعداد پیام‌های اخیر ارسالی به مدل |
+
+### فرانت‌اند (`frontend/.env.local`)
+
+| متغیر | توضیح |
+| --- | --- |
+| `NEXT_PUBLIC_APP_NAME` | نام محصول |
+| `NEXT_PUBLIC_SITE_URL` | آدرس عمومی سایت |
+| `NEXT_PUBLIC_MEDIA_ORIGIN` | origin تصاویر بک‌اند (برای `next/image`) |
+| `BACKEND_INTERNAL_URL` | آدرس جنگو از دید سرور Next.js |
+
+## کیفیت کد و تست
+
+```bash
+# بک‌اند
+cd backend && ruff check . && black --check . && pytest
+
+# فرانت‌اند
+cd frontend && npm run lint && npm run typecheck && npm run format:check
+```
+
+## وضعیت فازها
+
+- [x] فاز ۱ — زیرساخت، اتصال MongoDB، Next.js راست‌چین، احراز هویت JWT با نقش‌ها
+- [ ] فاز ۲ — لایه‌ی داده، CRUD، آپلود تصویر، seed، رتبه‌بندی
+- [ ] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
+- [ ] فاز ۴ — رابط چت
+- [ ] فاز ۵ — صاحب کسب‌وکار
+- [ ] فاز ۶ — پنل ادمین
+- [ ] فاز ۷ — پرداخت نهایی
+
+جزئیات معماری: [docs/architecture.md](docs/architecture.md)

@@ -1,0 +1,12 @@
+Django==6.1.2
+django-mongodb-backend==6.1.0
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+drf-spectacular==0.30.0
+django-cors-headers==4.9.0
+pillow==12.3.0
+openai==3.27.0
+pydantic==2.14.0
+python-dotenv
+uvicorn
+whitenoise==6.12.0
