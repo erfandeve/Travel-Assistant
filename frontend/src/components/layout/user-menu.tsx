@@ -48,7 +48,8 @@ export function UserMenu() {
     );
   }
 
-  const displayName = user.name || toFaDigits(user.phone ?? "") || user.email || "حساب من";
+  const displayName =
+    user.name || toFaDigits(user.phone ?? "") || user.email || user.username || "حساب من";
 
   return (
     <DropdownMenu>

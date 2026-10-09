@@ -20,6 +20,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "id",
             "email",
             "phone",
+            "username",
             "name",
             "avatar",
             "role",
@@ -28,7 +29,15 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "last_login",
             "place_count",
         ]
-        read_only_fields = ["id", "email", "phone", "avatar", "date_joined", "last_login"]
+        read_only_fields = [
+            "id",
+            "email",
+            "phone",
+            "username",
+            "avatar",
+            "date_joined",
+            "last_login",
+        ]
 
     def get_place_count(self, obj):
         return obj.places.count()
@@ -58,7 +67,12 @@ class AdminUserViewSet(
         qs = User.objects.all().order_by("-date_joined")
         params = self.request.query_params
         if q := params.get("q"):
-            qs = qs.filter(Q(email__icontains=q) | Q(phone__icontains=q) | Q(name__icontains=q))
+            qs = qs.filter(
+                Q(email__icontains=q)
+                | Q(phone__icontains=q)
+                | Q(name__icontains=q)
+                | Q(username__icontains=q)
+            )
         if role := params.get("role"):
             qs = qs.filter(role=role)
         if (active := params.get("is_active")) is not None:

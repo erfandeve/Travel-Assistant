@@ -11,7 +11,7 @@ export default function LoginPage() {
     <div className="space-y-8">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">خوش برگشتی 👋</h1>
-        <p className="text-muted-foreground">با ایمیل یا شماره موبایل وارد شو.</p>
+        <p className="text-muted-foreground">با ایمیل، شماره موبایل یا نام کاربری وارد شو.</p>
       </header>
       <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
         <LoginForm />

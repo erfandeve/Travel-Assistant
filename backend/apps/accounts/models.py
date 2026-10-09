@@ -21,6 +21,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     email = models.EmailField("ایمیل", unique=True, null=True, blank=True)
     phone = models.CharField("موبایل", max_length=11, unique=True, null=True, blank=True)
+    # Optional login name (mainly for staff accounts); public sign-up still needs email/phone.
+    username = models.CharField("نام کاربری", max_length=30, unique=True, null=True, blank=True)
     name = models.CharField("نام", max_length=120, blank=True)
     avatar = models.ImageField("آواتار", upload_to=avatar_upload_to, null=True, blank=True)
     role = models.CharField("نقش", max_length=20, choices=Role.choices, default=Role.USER)
@@ -43,11 +45,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         indexes = [models.Index(fields=["role", "-date_joined"], name="user_role_joined_idx")]
 
     def __str__(self):
-        return self.name or self.email or self.phone or str(self.pk)
+        return self.name or self.email or self.phone or self.username or str(self.pk)
 
     @property
     def identifier(self) -> str:
-        return self.email or self.phone or ""
+        return self.email or self.phone or self.username or ""
 
     @property
     def is_admin_role(self) -> bool:
@@ -65,6 +67,8 @@ class User(AbstractBaseUser, PermissionsMixin):
             self.email = None
         if self.phone == "":
             self.phone = None
+        if self.username == "":
+            self.username = None
         super().save(*args, **kwargs)
 
 

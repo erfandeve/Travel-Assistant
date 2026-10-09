@@ -5,8 +5,8 @@ class UserManager(BaseUserManager):
     use_in_migrations = True
 
     def _create_user(self, email=None, phone=None, password=None, **extra):
-        if not email and not phone:
-            raise ValueError("Either email or phone is required.")
+        if not email and not phone and not extra.get("username"):
+            raise ValueError("Email, phone or username is required.")
         email = self.normalize_email(email).lower() if email else None
         user = self.model(email=email, phone=phone or None, **extra)
         user.set_password(password)

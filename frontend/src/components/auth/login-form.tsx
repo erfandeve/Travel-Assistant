@@ -14,14 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLogin } from "@/hooks/use-session";
 import { errorMessage } from "@/lib/api/errors";
-import { identifierSchema } from "@/lib/validation";
+import { loginIdentifierSchema } from "@/lib/validation";
 
 import { applyFieldErrors } from "./apply-field-errors";
 import { FormAlert } from "./form-alert";
 import { useSafeNext } from "./use-safe-next";
 
 const schema = z.object({
-  identifier: identifierSchema,
+  identifier: loginIdentifierSchema,
   password: z.string().min(1, { error: "رمز عبور را وارد کنید." }),
 });
 type Values = z.input<typeof schema>;
@@ -55,11 +55,14 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {formError && <FormAlert message={formError} />}
-      <FormField id="identifier" label="ایمیل یا شماره موبایل" error={errors.identifier?.message}>
+      <FormField
+        id="identifier"
+        label="ایمیل، شماره موبایل یا نام کاربری"
+        error={errors.identifier?.message}
+      >
         <Input
           id="identifier"
           autoComplete="username"
-          inputMode="email"
           dir="ltr"
           className="h-11 text-start"
           placeholder="09121234567"

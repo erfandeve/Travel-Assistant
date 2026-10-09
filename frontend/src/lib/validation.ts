@@ -5,7 +5,25 @@ import { toEnDigits } from "./format";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_RE = /^(?:\+98|0098|98|0)?9\d{9}$/;
 
-/** Email or Iranian mobile number (Persian or Latin digits). */
+const USERNAME_RE = /^[a-z][a-z0-9_.]{2,29}$/i;
+
+/** Login: email, Iranian mobile number (Persian or Latin digits) or username. */
+export const loginIdentifierSchema = z
+  .string()
+  .trim()
+  .min(1, { error: "ایمیل، شماره موبایل یا نام کاربری را وارد کنید." })
+  .refine(
+    (value) => {
+      const v = toEnDigits(value).replace(/[\s-]/g, "");
+      if (v.includes("@")) return EMAIL_RE.test(v);
+      if (/^[\d+()]+$/.test(v)) return MOBILE_RE.test(v);
+      return USERNAME_RE.test(v);
+    },
+    { error: "ایمیل، شماره موبایل یا نام کاربری معتبر نیست." },
+  )
+  .transform((value) => toEnDigits(value).replace(/[\s-]/g, ""));
+
+/** Sign-up: email or Iranian mobile number (Persian or Latin digits). */
 export const identifierSchema = z
   .string()
   .trim()

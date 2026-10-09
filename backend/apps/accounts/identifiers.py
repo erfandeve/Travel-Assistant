@@ -40,11 +40,27 @@ def normalize_email(value: str) -> str:
     return email
 
 
+_USERNAME_RE = re.compile(r"^[a-z][a-z0-9_.]{2,29}$")
+_PHONE_CHARS_RE = re.compile(r"^[\d+()\s\-۰-۹٠-٩]+$")
+
+
+def normalize_username(value: str) -> str:
+    username = (value or "").strip().lower()
+    if not _USERNAME_RE.match(username):
+        raise ValidationError(
+            "نام کاربری باید با حرف انگلیسی شروع شود و ۳ تا ۳۰ کاراکتر (حرف، عدد، _ یا .) باشد.",
+            code="invalid_username",
+        )
+    return username
+
+
 def parse_identifier(value: str) -> tuple[str, str]:
     """Return ("email"|"phone", normalised value) for a raw login identifier."""
     raw = (value or "").strip()
     if not raw:
-        raise ValidationError("ایمیل یا شماره موبایل را وارد کنید.", code="required")
+        raise ValidationError("ایمیل، شماره موبایل یا نام کاربری را وارد کنید.", code="required")
     if "@" in raw:
         return "email", normalize_email(raw)
-    return "phone", normalize_phone(raw)
+    if _PHONE_CHARS_RE.match(raw):
+        return "phone", normalize_phone(raw)
+    return "username", normalize_username(raw)

@@ -191,3 +191,30 @@ def test_password_change_signs_out_other_sessions(api, make_user, auth_api):
     assert res.status_code == 200
     assert api.post("/api/v1/auth/refresh/", {"refresh": old["refresh"]}).status_code == 401
     assert api.post("/api/v1/auth/refresh/", {"refresh": res.data["refresh"]}).status_code == 200
+
+
+class TestUsernameLogin:
+    def test_admin_can_log_in_with_username(self, api, monkeypatch):
+        from django.core.management import call_command
+
+        monkeypatch.setenv("ADMIN_PASSWORD", "Admin-Pass-123")
+        call_command("create_admin", "--username", "Boss.Admin", "--no-input", verbosity=0)
+        user = User.objects.get(username="boss.admin")
+        assert user.role == Role.ADMIN and user.is_superuser
+        res = api.post(
+            "/api/v1/auth/login/", {"identifier": "Boss.Admin", "password": "Admin-Pass-123"}
+        )
+        assert res.status_code == 200, res.data
+        assert res.data["user"]["username"] == "boss.admin"
+
+    def test_signup_with_username_is_rejected(self, api):
+        res = api.post("/api/v1/auth/register/", {"identifier": "someone", "password": PASSWORD})
+        assert res.status_code == 400
+
+    def test_identifier_routing(self):
+        assert parse_identifier("09121234567")[0] == "phone"
+        assert parse_identifier("۰۹۱۲۱۲۳۴۵۶۷")[0] == "phone"
+        assert parse_identifier("a@b.com")[0] == "email"
+        assert parse_identifier("erfandc") == ("username", "erfandc")
+        with pytest.raises(ValidationError):
+            parse_identifier("1abc")

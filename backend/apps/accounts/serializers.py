@@ -24,8 +24,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "email", "phone", "name", "avatar", "role", "date_joined"]
-        read_only_fields = ["id", "role", "date_joined"]
+        fields = ["id", "email", "phone", "username", "name", "avatar", "role", "date_joined"]
+        read_only_fields = ["id", "username", "role", "date_joined"]
 
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
@@ -61,7 +61,7 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         email = attrs.get("email", self.instance.email)
         phone = attrs.get("phone", self.instance.phone)
-        if not email and not phone:
+        if not email and not phone and not self.instance.username:
             raise serializers.ValidationError("حداقل یکی از ایمیل یا موبایل باید ثبت شده باشد.")
         return attrs
 
@@ -88,6 +88,9 @@ class RegisterSerializer(serializers.Serializer):
             kind, normalized = parse_identifier(value)
         except DjangoValidationError as exc:
             raise _django_errors_to_drf(exc) from exc
+        if kind == "username":
+            # Sign-up needs a recoverable identifier.
+            raise serializers.ValidationError("برای ثبت‌نام ایمیل یا شماره موبایل وارد کنید.")
         if User.objects.filter(**{kind: normalized}).exists():
             label = "ایمیل" if kind == "email" else "شماره موبایل"
             raise serializers.ValidationError(

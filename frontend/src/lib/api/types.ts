@@ -4,6 +4,7 @@ export interface User {
   id: string;
   email: string | null;
   phone: string | null;
+  username: string | null;
   name: string;
   avatar: string | null;
   role: Role;
