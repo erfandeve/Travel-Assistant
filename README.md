@@ -116,7 +116,7 @@ npm run dev
 cd backend && ruff check . && black --check . && pytest
 
 # فرانت‌اند
-cd frontend && npm run lint && npm run typecheck && npm run format:check
+cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test
 ```
 
 ## وضعیت فازها
@@ -124,7 +124,7 @@ cd frontend && npm run lint && npm run typecheck && npm run format:check
 - [x] فاز ۱ — زیرساخت، اتصال MongoDB، Next.js راست‌چین، احراز هویت JWT با نقش‌ها
 - [x] فاز ۲ — لایه‌ی داده، CRUD، آپلود تصویر، seed، رتبه‌بندی
 - [x] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
-- [ ] فاز ۴ — رابط چت
+- [x] فاز ۴ — رابط چت
 - [ ] فاز ۵ — صاحب کسب‌وکار
 - [ ] فاز ۶ — پنل ادمین
 - [ ] فاز ۷ — پرداخت نهایی

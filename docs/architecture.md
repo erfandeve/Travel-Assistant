@@ -170,3 +170,32 @@ answer as `stopped`. Under ASGI the turn runs in a worker thread bridged to an a
 
 Other endpoints: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` search, pinned first),
 `GET /api/v1/chat/suggestions/` (starter prompts based on cities with data).
+
+## Chat UI (phase 4, `frontend/src/components/chat`)
+
+* **Route**: `app/(chat)/chat/[[...id]]` serves both `/chat` and `/chat/<id>`. The server
+  component awaits `params` and passes `routeId` to `<ChatView>`; no client component depends on
+  runtime URL hooks for the fallback param.
+* **State**: `ChatProvider` (in the `(chat)` layout, so it survives navigations) is a reducer-based
+  state machine: optimistic user message → streaming assistant message updated by SSE events
+  (`meta` swaps temp ids for server ids, `status` shows Persian tool progress, `delta` appends text,
+  `block`/`suggestions` attach UI). When the first message creates a conversation the URL becomes
+  `/chat/<id>` via `history.replaceState` (officially integrated with the Next router) so the
+  stream is never interrupted. Messages loaded from history are never "live": an unfinished one is
+  shown as interrupted, and the backend marks answers stuck in `streaming` for >10 min as
+  `error/interrupted`.
+* **Stop / retry / regenerate**: stop aborts the fetch (backend saves partial text as `stopped`);
+  retry regenerates server-saved failures or resends pre-stream failures; only the last answer
+  can be regenerated.
+* **Scrolling**: `useStickToBottom` keeps the view pinned only while the user is at the bottom
+  (ResizeObserver + wheel/touch intent), with a "jump to latest" button otherwise.
+* **Blocks** (`components/blocks`): `place_list` image cards (rank, featured/sample badges, rating,
+  cost/person, open-now, signature dish, menu/details/map/save actions), `place_detail`, `menu`,
+  `itinerary` (day tabs, RTL timeline, sticky budget summary with split targets, save/share/print)
+  and `notice`. Clicking any place opens `PlaceSheetProvider`'s side panel — the user never leaves
+  the chat.
+* **Sidebar**: grouped by Tehran-local date (pinned / today / yesterday / 7 / 30 days / older),
+  debounced search, inline rename, pin, delete with confirmation; a Sheet on mobile.
+* **Testing note**: React 19 reveals streamed Suspense content on the next animation frame. In a
+  *hidden* browser tab (e.g. automated preview panes) `requestAnimationFrame` doesn't fire, so the
+  chat can look stuck on its skeleton until the tab is shown — this is not an app bug.

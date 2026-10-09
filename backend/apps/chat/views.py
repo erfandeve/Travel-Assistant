@@ -20,7 +20,7 @@ from .ai.config import get_ai_config
 from .ai.gateway import AIError, OpenAIGateway
 from .ai.memory import title_from_message
 from .ai.orchestrator import start_turn
-from .models import Conversation, Message, MessageRole
+from .models import Conversation, Message, MessageRole, MessageStatus
 from .serializers import (
     ConversationDetailSerializer,
     ConversationSerializer,
@@ -61,6 +61,10 @@ class ConversationViewSet(
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+    def retrieve(self, request, *args, **kwargs):
+        expire_stale_streams(self.get_object())
+        return super().retrieve(request, *args, **kwargs)
+
     def get_queryset(self):
         qs = Conversation.objects.filter(user=self.request.user).order_by(
             "-is_pinned", "-updated_at"
@@ -68,6 +72,18 @@ class ConversationViewSet(
         if q := self.request.query_params.get("q", "").strip():
             qs = qs.filter(Q(title__icontains=q))
         return qs
+
+
+STALE_STREAM_AFTER = timedelta(minutes=10)
+
+
+def expire_stale_streams(conversation: Conversation) -> int:
+    """Mark answers left in "streaming" (e.g. the server restarted mid-answer) as failed."""
+    from django.utils import timezone
+
+    return conversation.messages.filter(
+        status=MessageStatus.STREAMING, created_at__lt=timezone.now() - STALE_STREAM_AFTER
+    ).update(status=MessageStatus.ERROR, error_code="interrupted")
 
 
 def _daily_count(user) -> int:

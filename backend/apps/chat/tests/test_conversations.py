@@ -53,3 +53,20 @@ def test_suggestions_endpoint(api, make_place, geo):
     data = api.get("/api/v1/chat/suggestions/").data
     assert "گرگان" in data["cities"]
     assert any("گرگان" in p for p in data["prompts"])
+
+
+def test_stale_streaming_messages_are_marked_interrupted(auth_api, make_user):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    user = make_user(email="s@example.com")
+    conv = Conversation.objects.create(user=user, title="t")
+    stale = Message.objects.create(conversation=conv, role="assistant", status="streaming")
+    Message.objects.filter(pk=stale.pk).update(created_at=timezone.now() - timedelta(hours=1))
+    fresh = Message.objects.create(conversation=conv, role="assistant", status="streaming")
+
+    data = auth_api(user).get(f"{URL}{conv.pk}/").data
+    statuses = {m["id"]: (m["status"], m["error_code"]) for m in data["messages"]}
+    assert statuses[str(stale.pk)] == ("error", "interrupted")
+    assert statuses[str(fresh.pk)] == ("streaming", "")
