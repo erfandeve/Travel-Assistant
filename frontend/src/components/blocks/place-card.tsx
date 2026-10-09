@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { InfoIcon, MapPinIcon, SparklesIcon, UtensilsIcon } from "lucide-react";
 
 import { ImageFallback, MediaImage } from "@/components/places/media-image";
@@ -10,7 +12,7 @@ import {
   SampleBadge,
   mapUrl,
 } from "@/components/places/place-meta";
-import { usePlaceSheet } from "@/components/places/place-sheet";
+import { useOptionalPlaceSheet } from "@/components/places/place-sheet";
 import { SavePlaceButton } from "@/components/places/save-place-button";
 import { Button } from "@/components/ui/button";
 import type { MenuItem, PlaceCard as PlaceCardData } from "@/lib/api/types";
@@ -26,7 +28,9 @@ interface PlaceCardProps {
 }
 
 export function PlaceCard({ place, rank, reason, highlight, className }: PlaceCardProps) {
-  const { openPlace } = usePlaceSheet();
+  // Inside the chat details open in a side sheet; elsewhere (city/home pages) they are links.
+  const sheet = useOptionalPlaceSheet();
+  const href = `/places/${encodeURIComponent(place.slug)}`;
   const signature = highlight
     ? {
         name: highlight.name,
@@ -43,11 +47,12 @@ export function PlaceCard({ place, rank, reason, highlight, className }: PlaceCa
         className,
       )}
     >
-      <button
-        type="button"
-        onClick={() => openPlace(place.slug)}
+      <Trigger
+        sheet={sheet}
+        slug={place.slug}
+        href={href}
         className="relative block aspect-[16/10] w-full overflow-hidden text-start outline-none"
-        aria-label={`جزئیات ${place.name}`}
+        label={`جزئیات ${place.name}`}
       >
         {place.cover_thumb || place.cover ? (
           <MediaImage
@@ -87,18 +92,19 @@ export function PlaceCard({ place, rank, reason, highlight, className }: PlaceCa
             className="absolute start-3 bottom-3 size-11 rounded-xl border-2 border-background shadow-lift"
           />
         )}
-      </button>
+      </Trigger>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div>
           <h3 className="line-clamp-1 font-bold">
-            <button
-              type="button"
-              onClick={() => openPlace(place.slug)}
+            <Trigger
+              sheet={sheet}
+              slug={place.slug}
+              href={href}
               className="text-start hover:text-primary"
             >
               {place.name}
-            </button>
+            </Trigger>
           </h3>
           <p className="text-xs text-muted-foreground">
             {place.category.name} · {place.city.name}
@@ -144,12 +150,38 @@ export function PlaceCard({ place, rank, reason, highlight, className }: PlaceCa
 
         <div className="-mx-1.5 mt-auto flex flex-wrap items-center gap-0.5 border-t border-border pt-2">
           {isFood && (
-            <Button variant="ghost" size="sm" onClick={() => openPlace(place.slug, "menu")}>
-              <UtensilsIcon /> منو
+            <Button
+              asChild={!sheet}
+              variant="ghost"
+              size="sm"
+              onClick={sheet ? () => sheet.openPlace(place.slug, "menu") : undefined}
+            >
+              {sheet ? (
+                <>
+                  <UtensilsIcon /> منو
+                </>
+              ) : (
+                <Link href={`${href}?tab=menu`}>
+                  <UtensilsIcon /> منو
+                </Link>
+              )}
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={() => openPlace(place.slug)}>
-            <InfoIcon /> جزئیات
+          <Button
+            asChild={!sheet}
+            variant="ghost"
+            size="sm"
+            onClick={sheet ? () => sheet.openPlace(place.slug) : undefined}
+          >
+            {sheet ? (
+              <>
+                <InfoIcon /> جزئیات
+              </>
+            ) : (
+              <Link href={href}>
+                <InfoIcon /> جزئیات
+              </Link>
+            )}
           </Button>
           <Button asChild variant="ghost" size="sm">
             <a href={mapUrl(place)} target="_blank" rel="noopener noreferrer">
@@ -160,5 +192,39 @@ export function PlaceCard({ place, rank, reason, highlight, className }: PlaceCa
         </div>
       </div>
     </article>
+  );
+}
+
+function Trigger({
+  sheet,
+  slug,
+  href,
+  className,
+  label,
+  children,
+}: {
+  sheet: ReturnType<typeof useOptionalPlaceSheet>;
+  slug: string;
+  href: string;
+  className?: string;
+  label?: string;
+  children: ReactNode;
+}) {
+  if (sheet) {
+    return (
+      <button
+        type="button"
+        onClick={() => sheet.openPlace(slug)}
+        className={className}
+        aria-label={label}
+      >
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={href} className={className} aria-label={label}>
+      {children}
+    </Link>
   );
 }

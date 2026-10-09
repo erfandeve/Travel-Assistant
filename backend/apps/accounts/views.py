@@ -1,5 +1,6 @@
 from contextlib import suppress
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -113,8 +114,11 @@ class ChangePasswordView(generics.GenericAPIView):
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        request.user.set_password(serializer.validated_data["new_password"])
-        request.user.save(update_fields=["password"])
+        user = request.user
+        user.set_password(serializer.validated_data["new_password"])
+        # Sign out every other device: older refresh tokens stop working.
+        user.tokens_valid_after = timezone.now()
+        user.save(update_fields=["password", "tokens_valid_after"])
         return Response(
             {"detail": "رمز عبور با موفقیت تغییر کرد.", **tokens_for_user(request.user)}
         )

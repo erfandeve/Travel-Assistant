@@ -27,6 +27,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField("فعال", default=True)
     is_staff = models.BooleanField("دسترسی Django admin", default=False)
     date_joined = models.DateTimeField("تاریخ ایجاد", default=timezone.now)
+    # Refresh tokens issued before this moment are rejected (set on password change).
+    tokens_valid_after = models.DateTimeField(null=True, blank=True, editable=False)
 
     objects = UserManager()
 

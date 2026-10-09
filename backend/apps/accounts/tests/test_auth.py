@@ -176,3 +176,18 @@ def test_admin_role_implies_staff(make_user):
 
 def test_health(api):
     assert api.get("/api/v1/health/").data["database"] is True
+
+
+def test_password_change_signs_out_other_sessions(api, make_user, auth_api):
+    import time
+
+    user = make_user(email="sec@b.com")
+    old = api.post("/api/v1/auth/login/", {"identifier": "sec@b.com", "password": PASSWORD}).data
+    time.sleep(1.1)  # JWT iat has 1-second resolution
+    res = auth_api(user).post(
+        "/api/v1/auth/change-password/",
+        {"current_password": PASSWORD, "new_password": "Brand-New-pass9"},
+    )
+    assert res.status_code == 200
+    assert api.post("/api/v1/auth/refresh/", {"refresh": old["refresh"]}).status_code == 401
+    assert api.post("/api/v1/auth/refresh/", {"refresh": res.data["refresh"]}).status_code == 200

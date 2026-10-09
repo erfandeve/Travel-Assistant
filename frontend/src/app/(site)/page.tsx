@@ -1,6 +1,14 @@
 import { ArrowLeftIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import {
+  BusinessCta,
+  CityTiles,
+  FeaturedPlaces,
+  HowItWorks,
+  SectionSkeleton,
+} from "@/components/home/sections";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 
@@ -12,6 +20,22 @@ const SAMPLE_PROMPTS = [
 ];
 
 export default function HomePage() {
+  return (
+    <>
+      <Hero />
+      <Suspense fallback={<SectionSkeleton />}>
+        <FeaturedPlaces />
+      </Suspense>
+      <HowItWorks />
+      <Suspense fallback={null}>
+        <CityTiles />
+      </Suspense>
+      <BusinessCta />
+    </>
+  );
+}
+
+function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div

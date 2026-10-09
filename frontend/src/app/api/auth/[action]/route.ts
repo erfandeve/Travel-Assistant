@@ -17,6 +17,7 @@ import {
  *   POST /api/auth/login | /api/auth/register  → sets httpOnly cookies, returns { user }
  *   POST /api/auth/logout                      → revokes refresh token, clears cookies
  *   POST /api/auth/become-business             → role user → business_owner, new cookies
+ *   POST /api/auth/change-password             → new cookies; other devices are signed out
  *   GET  /api/auth/session                     → { user } or { user: null }
  */
 
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/auth/[actio
   const { action } = await ctx.params;
   if (action === "login") return credentialsFlow(req, "/auth/login/");
   if (action === "register") return credentialsFlow(req, "/auth/register/");
-  if (action === "become-business") {
+  if (action === "become-business" || action === "change-password") {
     // Role change returns fresh tokens (new role claim) that must replace the cookies.
     let access = req.cookies.get(ACCESS_COOKIE)?.value;
     const refresh = req.cookies.get(REFRESH_COOKIE)?.value;
@@ -62,12 +63,15 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/auth/[actio
         { status: 401 },
       );
     try {
-      const { res, body } = await backendJson("/auth/become-business/", {
+      const { res, body } = await backendJson(`/auth/${action}/`, {
         method: "POST",
         headers: { Authorization: `Bearer ${access}` },
+        body: action === "change-password" ? await req.text() : undefined,
       });
       if (!res.ok) return NextResponse.json(body, { status: res.status });
-      const response = NextResponse.json({ user: body.user });
+      const response = NextResponse.json(
+        action === "change-password" ? { detail: body.detail } : { user: body.user },
+      );
       setAuthCookies(response, { access: body.access, refresh: body.refresh });
       return response;
     } catch {

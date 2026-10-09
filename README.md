@@ -4,6 +4,14 @@
 
 > نام محصول هنوز نهایی نشده است. فقط `APP_NAME` (بک‌اند) و `NEXT_PUBLIC_APP_NAME` (فرانت‌اند) را عوض کنید.
 
+## امکانات
+
+- **گفتگو با دستیار** (`/chat`): پاسخ زنده با SSE، برنامه‌ی سفر روزبه‌روز با بودجه‌ی محاسبه‌شده در سرور، کارت‌های تصویری مکان‌ها، منو، توقف/تولید دوباره، تاریخچه با جستجو/سنجاق/تغییر نام
+- **صفحات عمومی و سئو**: صفحه‌ی اصلی، `/city/[slug]` با فیلتر دسته‌بندی، `/places/[slug]` با JSON-LD و Open Graph، `sitemap.xml` و `robots.txt`
+- **صاحبان کسب‌وکار**: ویزارد ۸ مرحله‌ای `/business/register`، داشبورد و ویرایشگر کامل
+- **پنل مدیریت** `/admin`: آمار و هزینه، صف تأیید، مکان‌ها، کاربران، دسته‌ها و شهرها، بررسی گفتگوها، تنظیمات مدل و پرامپت نسخه‌دار
+- **کاربران**: ذخیره‌ی مکان‌ها و برنامه‌های سفر (`/saved`)، تنظیمات پروفایل و تغییر رمز (`/profile`)
+
 ## ساختار مخزن
 
 ```
@@ -35,11 +43,20 @@ docker compose --profile dev up --build
 | Django admin (پشتیبان) | http://localhost:8000/django-admin/ |
 | mongo-express (فقط پروفایل dev) | http://localhost:8081 |
 
-ساخت مدیر سایت و داده‌ی اولیه:
+ساخت مدیر سایت و داده‌ی اولیه (حساب ساخته‌شده با `createsuperuser` نقش «مدیر» دارد و به `/admin` دسترسی پیدا می‌کند):
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
 docker compose exec backend python manage.py seed
+```
+
+دستورهای پرکاربرد:
+
+```bash
+docker compose logs -f backend          # لاگ بک‌اند
+docker compose exec backend pytest      # اجرای تست‌ها (با INSTALL_DEV=true بسازید)
+docker compose down                     # توقف (داده‌ها در volumeها می‌مانند)
+docker compose down -v                  # توقف و پاک کردن کامل دیتابیس و فایل‌ها
 ```
 
 ## راه‌اندازی محلی (بدون Docker)
@@ -120,6 +137,25 @@ cd backend && ruff check . && black --check . && pytest
 cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test
 ```
 
+## نکات استقرار (production)
+
+- `DJANGO_DEBUG=false`، یک `DJANGO_SECRET_KEY` قوی، `DJANGO_ALLOWED_HOSTS`، `CORS_ALLOWED_ORIGINS` و `CSRF_TRUSTED_ORIGINS` را تنظیم کنید. کوکی‌های احراز هویت در production فقط روی HTTPS ارسال می‌شوند.
+- فرانت‌اند و بک‌اند را پشت یک reverse proxy با HTTPS قرار دهید و **بافر پاسخ را برای `/api/backend/chat/stream` خاموش کنید** (هدر `X-Accel-Buffering: no` ارسال می‌شود؛ در nginx `proxy_buffering off`) تا پاسخ‌ها زنده برسند.
+- محدودیت درخواست (throttle) از cache استفاده می‌کند؛ با چند worker یا چند سرور، یک cache مشترک (مثل Redis) در `CACHES` تنظیم کنید.
+- برای فایل‌های آپلودی در مقیاس بالا `STORAGE_BACKEND=s3` (سازگار با S3 مثل MinIO یا آروان) و یک CDN جلوی آن بگذارید.
+- کاشی‌های نقشه از OpenStreetMap می‌آیند؛ برای ترافیک بالا سرویس نقشه‌ی تجاری یا tile server اختصاصی در نظر بگیرید.
+- مکان‌های نمونه `noindex` هستند و در sitemap نمی‌آیند؛ پیش از راه‌اندازی عمومی با `seed --reset-samples` و سپس حذف آن‌ها از پنل، یا `seed --no-samples` روی دیتابیس تازه شروع کنید.
+
+## رفع اشکال
+
+| مشکل | راه‌حل |
+| --- | --- |
+| گفتگو خطای «سرویس هوش مصنوعی در دسترس نیست» می‌دهد | `OPENAI_API_KEY` را بررسی کنید؛ وضعیت کلید در `/admin/settings` دیده می‌شود. IP سرور نباید از ایران باشد (یا `OPENAI_BASE_URL` تنظیم شود). |
+| پاسخ‌ها یکجا و آخر کار می‌رسند | بافر reverse proxy را برای مسیر استریم خاموش کنید. |
+| تصاویر نمایش داده نمی‌شوند | `PUBLIC_BACKEND_URL` (بک‌اند) و `NEXT_PUBLIC_MEDIA_ORIGIN` (فرانت‌اند) باید آدرسی باشند که مرورگر به آن دسترسی دارد. |
+| صفحه‌ی چت در تب پنهان روی skeleton می‌ماند | رفتار عادی React 19 در تب‌های پنهان است؛ با نمایش تب درست می‌شود. |
+| بعد از چند ویرایش، `next dev` صفحه را hydrate نمی‌کند | سرور dev را دوباره اجرا کنید. |
+
 ## وضعیت فازها
 
 - [x] فاز ۱ — زیرساخت، اتصال MongoDB، Next.js راست‌چین، احراز هویت JWT با نقش‌ها
@@ -128,6 +164,6 @@ cd frontend && npm run lint && npm run typecheck && npm run format:check && npm 
 - [x] فاز ۴ — رابط چت
 - [x] فاز ۵ — صاحب کسب‌وکار
 - [x] فاز ۶ — پنل ادمین
-- [ ] فاز ۷ — پرداخت نهایی
+- [x] فاز ۷ — پرداخت نهایی: صفحات عمومی و سئو، ذخیره‌شده‌ها، پروفایل، حالت‌های خطا، مستندات
 
 جزئیات معماری: [docs/architecture.md](docs/architecture.md)

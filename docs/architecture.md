@@ -234,3 +234,19 @@ Other endpoints: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` search, p
 
 Charts follow single-series rules: one hue, no legend, recessive baseline, rounded data ends,
 per-bar hover/focus tooltip and a screen-reader table; RTL time runs right → left.
+
+## Public pages & polish (phase 7)
+
+* **SEO pages** are server components that read public data through `lib/server/public-api.ts`
+  (`"use cache"` + `cacheLife`/`cacheTag`, 6 s timeout and empty fallbacks so builds never depend
+  on the backend). `/places/[slug]` emits `generateMetadata` (title, description, canonical, OG
+  image), schema.org JSON-LD (`Restaurant` / `CafeOrCoffeeShop` / `LocalBusiness` with geo and
+  aggregate rating) and `noindex` for sample places; `/city/[slug]` filters by root category via the
+  URL. `sitemap.ts` lists cities and non-sample places; `robots.ts` hides private areas.
+* **PlaceCard** opens the in-chat side sheet when a `PlaceSheetProvider` is present and renders
+  real links otherwise (home, city and saved pages), so the same component serves both.
+* **Account**: `/saved` (places + expandable saved itineraries) and `/profile` (name, email, phone,
+  avatar, password). Changing the password sets `User.tokens_valid_after`, which invalidates every
+  older refresh token (other devices are signed out) while the BFF swaps in fresh cookies.
+* **Errors**: per-segment `error.tsx` for the site, chat and admin areas keep their layouts usable;
+  not-found pages for unknown cities/places (streamed not-found responses carry `noindex`).

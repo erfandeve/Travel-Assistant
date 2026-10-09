@@ -1,18 +1,13 @@
-import { BookmarkIcon } from "lucide-react";
 import type { Metadata } from "next";
 
-import { EmptyState } from "@/components/common/empty-state";
+import { SavedItems } from "@/components/account/saved";
 
-export const metadata: Metadata = { title: "ذخیره‌شده‌ها" };
+export const metadata: Metadata = { title: "ذخیره‌شده‌ها", robots: { index: false } };
 
-export default function Page() {
+export default function SavedPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-      <EmptyState
-        icon={BookmarkIcon}
-        title="ذخیره‌شده‌ها"
-        description="مکان‌ها و برنامه‌های سفری که ذخیره می‌کنی اینجا نمایش داده می‌شوند."
-      />
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+      <SavedItems />
     </div>
   );
 }

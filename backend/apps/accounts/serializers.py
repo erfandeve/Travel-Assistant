@@ -158,6 +158,10 @@ class RoleAwareRefreshSerializer(serializers.Serializer):
         user = User.objects.filter(pk=user_id).first() if user_id else None
         if user is None or not user.is_active:
             raise InvalidToken("User is inactive or missing.")
+        if user.tokens_valid_after and refresh.payload.get("iat", 0) < int(
+            user.tokens_valid_after.timestamp()
+        ):
+            raise InvalidToken("Token issued before the last password change.")
         revoke_refresh(refresh, reason="rotated")
         return tokens_for_user(user)
 

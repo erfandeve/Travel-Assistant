@@ -18,6 +18,11 @@ interface PlaceSheetContext {
 
 const Ctx = createContext<PlaceSheetContext | null>(null);
 
+/** null outside a provider — callers then fall back to normal links (SEO pages). */
+export function useOptionalPlaceSheet() {
+  return use(Ctx);
+}
+
 export function usePlaceSheet() {
   const value = use(Ctx);
   if (!value) throw new Error("usePlaceSheet must be used inside <PlaceSheetProvider>");
