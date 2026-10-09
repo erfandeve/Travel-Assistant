@@ -34,10 +34,11 @@ docker compose --profile dev up --build
 | Django admin (پشتیبان) | http://localhost:8000/django-admin/ |
 | mongo-express (فقط پروفایل dev) | http://localhost:8081 |
 
-ساخت مدیر سایت:
+ساخت مدیر سایت و داده‌ی اولیه:
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
+docker compose exec backend python manage.py seed
 ```
 
 ## راه‌اندازی محلی (بدون Docker)
@@ -51,6 +52,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py seed            # ۳۱ استان، شهرها، دسته‌ها، تگ‌ها و مکان‌های نمونه
 python manage.py runserver 8000
 ```
 
@@ -62,6 +64,16 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
+
+## داده‌ی اولیه (seed)
+
+| دستور | کار |
+| --- | --- |
+| `python manage.py seed` | ۳۱ استان و شهرهای اصلی، دسته‌بندی‌ها، تگ‌ها و مکان‌های نمونه‌ی گرگان (۱۷) و تهران (۱۹) |
+| `python manage.py seed --no-samples` | فقط داده‌های پایه، بدون مکان نمونه |
+| `python manage.py seed --reset-samples` | حذف و ساخت دوباره‌ی مکان‌های نمونه |
+
+مکان‌های نمونه با `is_sample=True` علامت خورده‌اند و در متن توضیحشان «داده‌ی نمونه» آمده است. نام کسب‌وکارها، منوها، قیمت‌ها و شماره‌تلفن‌ها ساختگی‌اند و تصاویرشان با Pillow به‌صورت گرافیکی ساخته می‌شوند. پارک‌ها و موزه‌ها نام واقعی دارند، ولی ساعت و قیمتشان فقط برای نمایش است.
 
 ## متغیرهای محیطی
 
@@ -104,7 +116,7 @@ cd frontend && npm run lint && npm run typecheck && npm run format:check
 ## وضعیت فازها
 
 - [x] فاز ۱ — زیرساخت، اتصال MongoDB، Next.js راست‌چین، احراز هویت JWT با نقش‌ها
-- [ ] فاز ۲ — لایه‌ی داده، CRUD، آپلود تصویر، seed، رتبه‌بندی
+- [x] فاز ۲ — لایه‌ی داده، CRUD، آپلود تصویر، seed، رتبه‌بندی
 - [ ] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
 - [ ] فاز ۴ — رابط چت
 - [ ] فاز ۵ — صاحب کسب‌وکار

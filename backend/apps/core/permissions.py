@@ -40,3 +40,13 @@ class IsOwnerOrAdmin(BasePermission):
 class ReadOnly(BasePermission):
     def has_permission(self, request, view):
         return request.method in SAFE_METHODS
+
+
+class IsAdminOrReadOnly(BasePermission):
+    message = IsAdminRole.message
+
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+        user = request.user
+        return bool(user and user.is_authenticated and user.is_admin_role)

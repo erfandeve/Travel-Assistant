@@ -4,6 +4,7 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.core.settings_api import SiteSettingsView
 from apps.core.views import HealthView, PublicConfigView
 
 admin.site.site_header = f"مدیریت {settings.APP_NAME}"
@@ -13,6 +14,8 @@ api_v1 = [
     path("health/", HealthView.as_view(), name="health"),
     path("config/", PublicConfigView.as_view(), name="public-config"),
     path("auth/", include("apps.accounts.urls")),
+    path("admin/settings/", SiteSettingsView.as_view(), name="admin-settings"),
+    path("", include("apps.places.urls")),
 ]
 
 urlpatterns = [

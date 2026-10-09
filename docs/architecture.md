@@ -46,3 +46,59 @@ Browser ──► Next.js (BFF) ──► Django REST API ──► MongoDB
   wrong roles for UX; Django enforces real authorization.
 - **Locale helpers**: `src/lib/format.ts` — Persian digits, Toman formatting, Jalali dates via
   `Intl` (`fa-IR-u-ca-persian`, Asia/Tehran).
+
+## Data layer (phase 2)
+
+### Models (`apps/places`)
+
+| Model | Notes |
+| --- | --- |
+| `Province`, `City` | 31 provinces + main cities seeded; English slugs, Persian names, city coordinates |
+| `Category` | Hierarchical (`parent`), `kind` (food / entertainment / nature / culture / shopping / lodging) drives budget splitting later |
+| `Tag` | `cuisine` / `feature` / `vibe`; places store tag **slugs** in an `ArrayField` (indexed) |
+| `Place` | Core entity. `status` (pending/approved/rejected/suspended) — only `approved` is public/AI-visible. Denormalised `rank_score` for DB-side sorting |
+| `PlaceImage`, `MenuItem`, `Activity` | Children of a place; images get WebP thumbnails |
+| `Review` | One per user/place; updates `user_rating_avg/count` and `rank_score` via signals |
+| `SavedItem` | A user's saved place, or a frozen itinerary block from a chat answer |
+| `core.SiteSettings` | Singleton: ranking weights (editable by admins) |
+
+MongoDB-specific indexes live in `places/migrations/0002_geo_and_text_indexes.py`:
+a `2dsphere` index on the GeoJSON `location` (mirrored from lat/lng on save — avoids requiring
+GDAL/GEOS for `django.contrib.gis`) and weighted `$text` indexes (`default_language: none`, since
+MongoDB has no Persian stemmer).
+
+### Ranking (`apps/places/ranking.py`)
+
+```
+score = (w_admin·admin/10 + w_user·user_norm + w_featured·featured) / (w_admin + w_user + w_featured)
+user_norm = (bayesian_avg − 1) / 4,  bayesian_avg = (m·C + avg·n) / (C + n)
+```
+
+Defaults 0.6 / 0.3 / 0.1 with prior `m=3.5`, `C=5` (all in `SiteSettings`). Bayesian smoothing
+keeps a single 5★ review from outranking many 4.6★ ones. `rank_score` is recomputed on save, on
+review changes, and for every place when the weights change.
+
+### Search (`apps/places/search.py`)
+
+`PlaceFilters` + `search_places()` — shared by the REST API and (phase 3) the AI tools. City /
+province / category / tag accept slugs **or** Persian names (Arabic ی/ک normalised). Category
+filters include descendants. Free-text `q` combines the Mongo text index, name substring and tag
+names. `open_at` filtering runs in Python on a bounded candidate set (hours are JSON).
+
+### Images (`apps/core/images.py`)
+
+Every upload is verified with Pillow, EXIF-rotated, downscaled to ≤1920px and re-encoded to WebP
+(strips metadata, neutralises malformed files). `ThumbnailMixin` regenerates thumbnails when the
+source changes and old files are removed on replace/delete.
+
+### API map (`/api/v1/`)
+
+| Endpoint | Access |
+| --- | --- |
+| `provinces/`, `cities/?province=&has_places=1`, `categories/`, `tags/` | read: public · write: admin |
+| `places/?city=&category=&tags=&max_cost=&open_now=&q=&ordering=` | public (approved only) |
+| `places/{slug}/`, `…/menu/`, `…/activities/`, `…/reviews/` | public · reviews POST: logged-in |
+| `manage/places/` (+ `images/`, `menu-items/`, `activities/`) | business owner (own places) · admin (all) |
+| `manage/places/{id}/approve|reject|suspend|feature|score/` | admin |
+| `admin/users/`, `admin/settings/` | admin |
+| `saved/` | owner of the saved items |
