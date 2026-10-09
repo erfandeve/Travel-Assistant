@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .models import Role
 from .otp import otp_enabled
 from .serializers import (
     ChangePasswordSerializer,
@@ -143,6 +144,22 @@ class OTPRequestView(_OTPNotEnabledMixin, generics.GenericAPIView):
 
 class OTPVerifyView(_OTPNotEnabledMixin, generics.GenericAPIView):
     serializer_class = OTPVerifySerializer
+
+
+class BecomeBusinessOwnerView(generics.GenericAPIView):
+    """Lets a regular user start registering a business (role user → business_owner)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request):
+        user = request.user
+        if user.role == Role.USER:
+            user.role = Role.BUSINESS_OWNER
+            user.save(update_fields=["role"])
+        body = {"user": UserSerializer(user, context={"request": request}).data}
+        body.update(tokens_for_user(user))  # fresh tokens carry the new role claim
+        return Response(body)
 
 
 class AuthOptionsView(APIView):

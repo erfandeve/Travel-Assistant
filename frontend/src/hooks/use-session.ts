@@ -79,3 +79,20 @@ export function useLogout() {
     },
   });
 }
+
+export function useBecomeBusiness() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      let res: Response;
+      try {
+        res = await fetch("/api/auth/become-business", { method: "POST" });
+      } catch {
+        throw new ApiError(0, NETWORK_ERROR_MESSAGE, "network_error");
+      }
+      if (!res.ok) throw await toApiError(res);
+      return ((await res.json()) as { user: User }).user;
+    },
+    onSuccess: (user) => qc.setQueryData(SESSION_KEY, user),
+  });
+}

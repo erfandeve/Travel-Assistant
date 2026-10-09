@@ -209,3 +209,27 @@ class TestReviewsAndSaved:
                 "/api/v1/saved/", {"kind": "place", "place_id": place_id}, format="json"
             )
             assert res.status_code == 400
+
+
+def test_user_can_become_business_owner_and_get_fresh_tokens(auth_api, make_user):
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    user = make_user(email="shop@example.com")
+    res = auth_api(user).post("/api/v1/auth/become-business/")
+    assert res.status_code == 200
+    assert res.data["user"]["role"] == "business_owner"
+    assert AccessToken(res.data["access"])["role"] == "business_owner"
+
+
+def test_admin_stays_admin_when_calling_become_business(auth_api, admin_user):
+    res = auth_api(admin_user).post("/api/v1/auth/become-business/")
+    assert res.data["user"]["role"] == "admin"
+
+
+def test_owner_dashboard_stats(auth_api, owner, make_user, make_place):
+    place = make_place(owner=owner, ai_recommendation_count=7)
+    fan = make_user(email="fan@example.com")
+    place.saved_by.create(user=fan, kind="place", title=place.name)
+    place.reviews.create(user=fan, rating=5)
+    data = auth_api(owner).get(f"{MANAGE}{place.pk}/").data
+    assert (data["ai_recommendation_count"], data["saved_count"], data["review_count"]) == (7, 1, 1)

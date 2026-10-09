@@ -339,6 +339,9 @@ class PlaceManageSerializer(TaxonomyRefMixin, serializers.ModelSerializer):
     logo_thumb = serializers.ImageField(read_only=True)
     cover_thumb = serializers.ImageField(read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
+    saved_count = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
+    gallery_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Place
@@ -382,6 +385,9 @@ class PlaceManageSerializer(TaxonomyRefMixin, serializers.ModelSerializer):
             "is_featured",
             "is_sample",
             "ai_recommendation_count",
+            "saved_count",
+            "review_count",
+            "gallery_count",
             "reviewed_at",
             "created_at",
             "updated_at",
@@ -406,6 +412,15 @@ class PlaceManageSerializer(TaxonomyRefMixin, serializers.ModelSerializer):
             for name in ADMIN_ONLY_FIELDS:
                 if name in self.fields:
                     self.fields[name].read_only = True
+
+    def get_saved_count(self, obj) -> int:
+        return obj.saved_by.count() if obj.pk else 0
+
+    def get_review_count(self, obj) -> int:
+        return obj.reviews.filter(is_visible=True).count() if obj.pk else 0
+
+    def get_gallery_count(self, obj) -> int:
+        return obj.images.count() if obj.pk else 0
 
     def get_owner_display(self, obj):
         return str(obj.owner) if obj.owner_id else None

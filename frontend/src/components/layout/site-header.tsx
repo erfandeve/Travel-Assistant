@@ -33,7 +33,7 @@ export function SiteHeader() {
             size="lg"
             className="hidden border-saffron/60 bg-accent/60 text-accent-foreground hover:bg-accent sm:inline-flex"
           >
-            <Link href="/register?type=business">
+            <Link href="/business/register">
               <StoreIcon data-icon="inline-start" />
               ثبت کسب‌وکار من
             </Link>

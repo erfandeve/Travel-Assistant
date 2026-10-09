@@ -67,7 +67,7 @@ export function RegisterForm() {
     setFormError(null);
     try {
       await registerUser.mutateAsync({ ...values, role: accountType });
-      router.replace(isBusiness ? "/business/dashboard" : next);
+      router.replace(isBusiness ? "/business/register" : next);
       router.refresh();
     } catch (error) {
       setFormError(

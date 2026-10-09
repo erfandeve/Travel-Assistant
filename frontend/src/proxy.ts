@@ -14,6 +14,7 @@ type Role = "user" | "business_owner" | "admin";
 const RULES: { prefix: string; roles?: Role[] }[] = [
   { prefix: "/admin", roles: ["admin"] },
   { prefix: "/business/dashboard", roles: ["business_owner", "admin"] },
+  { prefix: "/business/places", roles: ["business_owner", "admin"] },
   { prefix: "/chat" },
   { prefix: "/saved" },
   { prefix: "/profile" },
@@ -62,6 +63,7 @@ export const config = {
   matcher: [
     "/admin/:path*",
     "/business/dashboard/:path*",
+    "/business/places/:path*",
     "/chat/:path*",
     "/saved/:path*",
     "/profile/:path*",

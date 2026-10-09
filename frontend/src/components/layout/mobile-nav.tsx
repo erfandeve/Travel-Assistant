@@ -39,7 +39,7 @@ export function MobileNav() {
         </nav>
         <div className="mt-auto border-t border-border p-4">
           <Button asChild size="lg" className="h-11 w-full">
-            <Link href="/register?type=business" onClick={() => setOpen(false)}>
+            <Link href="/business/register" onClick={() => setOpen(false)}>
               <StoreIcon data-icon="inline-start" />
               ثبت کسب‌وکار من
             </Link>

@@ -199,3 +199,23 @@ Other endpoints: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` search, p
 * **Testing note**: React 19 reveals streamed Suspense content on the next animation frame. In a
   *hidden* browser tab (e.g. automated preview panes) `requestAnimationFrame` doesn't fire, so the
   chat can look stuck on its skeleton until the tab is shown — this is not an app bug.
+
+## Business owners (phase 5)
+
+* **Wizard** `/business/register` (8 steps: account, basics, location, contact, hours, photos,
+  menu/activities, review). One react-hook-form + Zod schema (`components/business/schema.ts`);
+  "next" validates only the current step's fields. Text fields and menu/activity drafts persist in
+  `localStorage` (photos can't be persisted — the UI says so). The wizard renders client-only so the
+  draft can be read with lazy state initialisers without hydration mismatches.
+* **Account step**: guests create a `business_owner` account inline; logged-in regular users are
+  upgraded via `POST /api/auth/become-business` (BFF route → `/auth/become-business/`, which returns
+  fresh tokens carrying the new role claim).
+* **Submit** creates the place as JSON (status `pending`), then uploads logo/cover, gallery, menu
+  items and activities with a visible progress bar. If something fails after the place exists, the
+  user is sent to the editor to finish instead of creating a duplicate.
+* **Map picker**: Leaflet + OpenStreetMap tiles (no API key), CSS pin, click/drag/geolocate,
+  centred on the selected city's coordinates.
+* **Dashboard** `/business/dashboard`: own places with status badge, rejection/suspension reason,
+  admin notes and stats (AI recommendations, rating, saves, reviews). **Editor**
+  `/business/places/[id]`: tabbed editing that reuses the wizard's field components; photos, menu
+  and activities save live; editing a rejected place resubmits it for review; delete with confirm.

@@ -17,10 +17,7 @@ export function SiteFooter() {
           <Link className="text-muted-foreground hover:text-foreground" href="/chat">
             گفتگو با دستیار
           </Link>
-          <Link
-            className="text-muted-foreground hover:text-foreground"
-            href="/register?type=business"
-          >
+          <Link className="text-muted-foreground hover:text-foreground" href="/business/register">
             ثبت کسب‌وکار
           </Link>
           <Link className="text-muted-foreground hover:text-foreground" href="/city/tehran">
