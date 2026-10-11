@@ -6,7 +6,7 @@ from .env import BASE_DIR, env_bool, env_float, env_int, env_list, env_str
 
 # --- Core -------------------------------------------------------------------
 
-APP_NAME = env_str("APP_NAME", "سفرنما")
+APP_NAME = env_str("APP_NAME", "فایندو")
 SECRET_KEY = env_str("DJANGO_SECRET_KEY")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 

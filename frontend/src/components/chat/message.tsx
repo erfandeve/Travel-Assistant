@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  CheckIcon,
-  CopyIcon,
-  RefreshCwIcon,
-  RotateCcwIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { CheckIcon, CopyIcon, RefreshCwIcon, RotateCcwIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
 import { BlockRenderer } from "@/components/blocks/block-renderer";
+import { LogoMark } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ChatMessage } from "@/lib/chat/types";
@@ -55,9 +49,9 @@ export function AssistantMessage({
     <div className="flex gap-3">
       <span
         aria-hidden
-        className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+        className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary"
       >
-        <SparklesIcon className="size-4" />
+        <LogoMark className="size-5" />
       </span>
       <div className="min-w-0 flex-1 space-y-4">
         {showThinking && <ThinkingIndicator label={message.statusLabel} />}

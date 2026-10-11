@@ -12,15 +12,37 @@ const vazirmatn = Vazirmatn({
   display: "swap",
 });
 
+const brand = `${siteConfig.name} (${siteConfig.nameEn})`;
+
+// Note: no `alternates.canonical` here — a root canonical would point every page at "/".
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} | ${siteConfig.tagline}`,
+    default: `${brand} | ${siteConfig.tagline}`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
-  openGraph: { locale: "fa_IR", type: "website", siteName: siteConfig.name },
+  keywords: [...siteConfig.keywords],
+  authors: [{ name: siteConfig.name, url: siteConfig.url }],
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
+  category: "travel",
+  formatDetection: { telephone: false },
+  appleWebApp: { title: siteConfig.name, capable: true, statusBarStyle: "default" },
+  openGraph: {
+    locale: "fa_IR",
+    type: "website",
+    siteName: brand,
+    title: `${brand} | ${siteConfig.tagline}`,
+    description: siteConfig.description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${brand} | ${siteConfig.tagline}`,
+    description: siteConfig.description,
+  },
+  robots: { index: true, follow: true, "max-image-preview": "large" },
 };
 
 export const viewport: Viewport = {
