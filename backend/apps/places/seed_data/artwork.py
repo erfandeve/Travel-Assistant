@@ -47,6 +47,15 @@ CATEGORY_PICTOGRAM = {
     "nature": "trees",
     "museum": "landmark",
     "shopping": "bag",
+    "mall": "bag",
+    "clothing": "bag",
+    "shoes-bags": "bag",
+    "bazaar": "bag",
+    "souvenir": "bag",
+    "historic-site": "landmark",
+    "forest-park": "trees",
+    "beach": "waves",
+    "cinema": "game",
     "lodging": "landmark",
 }
 

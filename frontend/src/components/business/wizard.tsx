@@ -592,7 +592,7 @@ function ItemsStep({
       {showActivities && (
         <section className="space-y-3" aria-labelledby="activities-title">
           <h3 id="activities-title" className="font-semibold">
-            فعالیت‌ها و خدمات تفریحی
+            {kind === "shopping" ? "محصولات شاخص و قیمت‌ها" : "فعالیت‌ها و خدمات تفریحی"}
           </h3>
           <DraftList
             items={activities.map((a) => ({

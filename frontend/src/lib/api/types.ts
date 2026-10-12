@@ -64,7 +64,7 @@ export interface Tag {
   id: string;
   name: string;
   slug: string;
-  kind: "cuisine" | "feature" | "vibe";
+  kind: "cuisine" | "feature" | "vibe" | "product";
 }
 
 export interface CategoryRef {

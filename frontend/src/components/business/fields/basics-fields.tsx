@@ -28,6 +28,7 @@ const TAG_GROUPS: { kind: Tag["kind"]; label: string }[] = [
   { kind: "cuisine", label: "نوع غذا" },
   { kind: "feature", label: "امکانات" },
   { kind: "vibe", label: "حال‌وهوا" },
+  { kind: "product", label: "محصولات و خدمات (فروشگاه‌ها)" },
 ];
 
 const PRICE_LEVELS = [

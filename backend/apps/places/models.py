@@ -146,6 +146,7 @@ class TagKind(models.TextChoices):
     CUISINE = "cuisine", "نوع غذا"
     FEATURE = "feature", "امکانات"
     VIBE = "vibe", "حال‌وهوا"
+    PRODUCT = "product", "محصولات و خدمات"
 
 
 class Tag(models.Model):

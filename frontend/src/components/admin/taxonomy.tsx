@@ -29,6 +29,7 @@ const TAG_KINDS: [string, string][] = [
   ["cuisine", "نوع غذا"],
   ["feature", "امکانات"],
   ["vibe", "حال‌وهوا"],
+  ["product", "محصولات و خدمات"],
 ];
 
 type Editing<T> = { item: T | null; open: boolean };

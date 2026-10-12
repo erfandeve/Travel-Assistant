@@ -18,7 +18,7 @@ export default function AppleIcon() {
         background: "#ffffff",
       }}
     >
-      { }
+      {}
       <img
         src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`}
         width={132}
