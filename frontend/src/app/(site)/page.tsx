@@ -14,7 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import heroImage from "@/assets/brand/fyndo-hero.webp";
+import heroImage from "@/assets/brand/jaajoo-hero.webp";
 import {
   BusinessCta,
   CityTiles,
@@ -23,7 +23,12 @@ import {
   SectionSkeleton,
 } from "@/components/home/sections";
 import { Button } from "@/components/ui/button";
+import { toFaDigits } from "@/lib/format";
+import { FaqList } from "@/components/seo/faq-list";
+import { brandFaqs } from "@/config/faqs";
 import { siteConfig } from "@/config/site";
+import { getLandingPages } from "@/lib/server/public-api";
+import { JsonLd, landingPath, siteBase } from "@/lib/seo";
 
 export const metadata: Metadata = {
   // The root title template would append the brand twice, so the home page sets an absolute one.
@@ -45,45 +50,49 @@ const FEATURES = [
   { icon: SlidersHorizontalIcon, title: "سفارشی‌سازی", text: "بر اساس سلیقه‌ی خودت" },
 ];
 
-/** schema.org Organization + WebSite with alternate names so «فایندو» and «Fyndo» both resolve. */
+/** schema.org Organization + WebSite with alternate spellings so «جاجو», «Jaajoo» and «jajoo» resolve. */
 function BrandJsonLd() {
-  const url = siteConfig.url.replace(/\/$/, "");
-  const data = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": `${url}/#organization`,
-        name: siteConfig.name,
-        alternateName: [siteConfig.nameEn, siteConfig.nameEn.toLowerCase(), "فایندو هوش مصنوعی"],
-        url,
-        logo: `${url}/icon.svg`,
-        slogan: siteConfig.slogan,
-        description: siteConfig.description,
-      },
-      {
-        "@type": "WebSite",
-        "@id": `${url}/#website`,
-        name: siteConfig.name,
-        alternateName: [siteConfig.nameEn, `${siteConfig.name} — ${siteConfig.tagline}`],
-        url,
-        inLanguage: "fa-IR",
-        publisher: { "@id": `${url}/#organization` },
-      },
-      {
-        "@type": "SoftwareApplication",
-        name: `${siteConfig.name} (${siteConfig.nameEn})`,
-        applicationCategory: "TravelApplication",
-        operatingSystem: "Web",
-        description: siteConfig.description,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "IRR" },
-      },
-    ],
-  };
+  const url = siteBase;
+  const { instagram, telegram } = siteConfig.contact;
+  const sameAs = [
+    instagram && `https://instagram.com/${instagram}`,
+    telegram && `https://t.me/${telegram}`,
+  ].filter(Boolean);
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": `${url}/#organization`,
+            name: siteConfig.name,
+            alternateName: [...siteConfig.alternateNames],
+            url,
+            logo: `${url}/brand/jaajoo-logo.png`,
+            slogan: siteConfig.slogan,
+            description: siteConfig.description,
+            ...(sameAs.length ? { sameAs } : {}),
+          },
+          {
+            "@type": "WebSite",
+            "@id": `${url}/#website`,
+            name: siteConfig.name,
+            alternateName: [siteConfig.nameEn, `${siteConfig.name} — ${siteConfig.tagline}`],
+            url,
+            inLanguage: "fa-IR",
+            publisher: { "@id": `${url}/#organization` },
+          },
+          {
+            "@type": "SoftwareApplication",
+            name: `${siteConfig.name} (${siteConfig.nameEn})`,
+            applicationCategory: "TravelApplication",
+            operatingSystem: "Web",
+            description: siteConfig.description,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "IRR" },
+          },
+        ],
+      }}
     />
   );
 }
@@ -101,6 +110,10 @@ export default function HomePage() {
       <Suspense fallback={null}>
         <CityTiles />
       </Suspense>
+      <Suspense fallback={null}>
+        <PopularSearches />
+      </Suspense>
+      <BrandIntro />
       <BusinessCta />
     </>
   );
@@ -141,15 +154,16 @@ function Hero() {
           </h1>
 
           <p className="max-w-xl text-lg leading-9 text-pretty text-muted-foreground">
-            بهترین کافه‌ها، رستوران‌ها، تفریحات و جاذبه‌های هر شهر را با هوش مصنوعی پیدا کن، یا بگو
-            چند روز و چقدر بودجه داری تا فایندو برنامه‌ی سفرت را روزبه‌روز بچیند.
+            بهترین کافه‌ها، رستوران‌ها، اتاق فرارها، هتل‌ها، تفریحات و جاذبه‌های هر شهر را با قیمت و
+            امتیاز واقعی پیدا کن، یا بگو چند روز و چقدر بودجه داری تا {siteConfig.name} برنامه‌ی
+            سفرت را روزبه‌روز بچیند.
           </p>
 
           <div className="flex flex-wrap gap-3">
             <Button asChild size="lg" className="h-12 rounded-xl px-6 text-base shadow-lift">
               <Link href="/chat">
                 <MessageCircleIcon data-icon="inline-start" />
-                شروع گفتگو با فایندو
+                شروع گفتگو با جاجو
                 <ArrowLeftIcon data-icon="inline-end" />
               </Link>
             </Button>
@@ -162,7 +176,7 @@ function Hero() {
 
           <ul
             className="grid w-full max-w-xl grid-cols-2 gap-3 sm:grid-cols-4"
-            aria-label="امکانات فایندو"
+            aria-label="امکانات جاجو"
           >
             {FEATURES.map((f) => (
               <li
@@ -186,7 +200,7 @@ function Hero() {
           <figure className="relative animate-float-soft overflow-hidden rounded-[2rem] border border-white/60 ring-1 shadow-lift ring-black/5 dark:border-white/10">
             <Image
               src={heroImage}
-              alt={`${siteConfig.name} (${siteConfig.nameEn}) — مسافری با ربات دستیار فایندو که بهترین کافه، رستوران پیشنهادی، جاذبه‌های دیدنی و برنامه‌ی سفر را پیشنهاد می‌دهد`}
+              alt={`${siteConfig.name} (${siteConfig.nameEn}) — ${siteConfig.sloganEn}: پیدا کردن هتل، کافه، جاذبه‌های گردشگری و فعالیت‌های تفریحی با اپ جاجو`}
               priority
               placeholder="blur"
               sizes="(max-width: 1024px) 100vw, 50vw"
@@ -211,7 +225,7 @@ function AskSection() {
   return (
     <section aria-labelledby="ask-title" className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6">
       <h2 id="ask-title" className="mb-4 text-lg font-bold">
-        از فایندو بپرس…
+        از جاجو بپرس…
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="نمونه سؤال‌ها">
         {SAMPLE_PROMPTS.map((prompt) => (
@@ -226,6 +240,69 @@ function AskSection() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** «کافه در تهران»-style internal links, straight from the places that exist. */
+async function PopularSearches() {
+  const landings = (await getLandingPages()).slice(0, 24);
+  if (!landings.length) return null;
+  return (
+    <section
+      aria-labelledby="popular-title"
+      className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6"
+    >
+      <h2 id="popular-title" className="mb-2 text-2xl font-bold">
+        کجا بریم؟ جست‌وجوهای پرطرفدار
+      </h2>
+      <p className="mb-5 text-muted-foreground">
+        بهترین‌های هر دسته در هر شهر، با قیمت، منو و امتیاز.
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {landings.map((l) => (
+          <li key={`${l.city}-${l.category}`}>
+            <Link
+              href={landingPath(l.city, l.category)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm shadow-soft transition-colors hover:border-primary/50"
+            >
+              {l.category_name} در {l.city_name}
+              <span className="text-xs text-muted-foreground">({toFaDigits(l.count)})</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BrandIntro() {
+  return (
+    <section
+      aria-labelledby="brand-intro-title"
+      className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1.2fr]"
+    >
+      <div className="space-y-4">
+        <h2 id="brand-intro-title" className="text-2xl font-bold">
+          {siteConfig.name} چیست؟
+        </h2>
+        <p className="leading-8 text-muted-foreground">
+          {siteConfig.name} ({siteConfig.nameEn}) دستیار هوشمند پیدا کردن جاست. به‌جای گشتن بین
+          پیج‌ها و نقشه‌ها، فقط بگو چه می‌خواهی، مثلاً «کافه‌ی دنج در تهران» یا «اتاق فرار ترسناک
+          برای جمع دوستان»، تا {siteConfig.name} از بین مکان‌های واقعی و بررسی‌شده بهترین‌ها را با
+          قیمت و ساعت کاری نشانت بدهد.
+        </p>
+        <p className="text-sm">
+          <Link href="/about" className="font-medium text-primary hover:underline">
+            بیشتر درباره‌ی {siteConfig.name}
+          </Link>
+          {" · "}
+          <Link href="/faq" className="font-medium text-primary hover:underline">
+            همه‌ی سؤال‌ها
+          </Link>
+        </p>
+      </div>
+      <FaqList faqs={brandFaqs.slice(0, 4)} id="home-faq" />
     </section>
   );
 }

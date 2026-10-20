@@ -93,9 +93,7 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError("برای ثبت‌نام ایمیل یا شماره موبایل وارد کنید.")
         if User.objects.filter(**{kind: normalized}).exists():
             label = "ایمیل" if kind == "email" else "شماره موبایل"
-            raise serializers.ValidationError(
-                f"با این {label} قبلاً حساب ساخته شده است. وارد شوید."
-            )
+            raise serializers.ValidationError(f"با این {label} قبلاً حساب ساخته شده است. وارد شوید.")
         self._kind = kind
         return normalized
 

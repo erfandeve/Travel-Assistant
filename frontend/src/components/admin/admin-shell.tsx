@@ -5,6 +5,7 @@ import {
   FolderTreeIcon,
   InboxIcon,
   LayoutDashboardIcon,
+  MailIcon,
   MapIcon,
   MenuIcon,
   MessagesSquareIcon,
@@ -33,6 +34,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; exact?: boolean }[] 
   { href: "/admin/taxonomy", label: "دسته‌بندی‌ها و تگ‌ها", icon: FolderTreeIcon },
   { href: "/admin/geo", label: "استان‌ها و شهرها", icon: MapIcon },
   { href: "/admin/conversations", label: "گفتگوها", icon: MessagesSquareIcon },
+  { href: "/admin/messages", label: "پیام‌های تماس", icon: MailIcon },
   { href: "/admin/settings", label: "تنظیمات", icon: SettingsIcon },
 ];
 

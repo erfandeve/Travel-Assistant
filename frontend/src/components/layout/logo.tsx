@@ -4,32 +4,24 @@ import { useId } from "react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
-/** Fyndo mark: map pin with the brand blue→teal gradient and an AI sparkle. */
+/** Jaajoo mark: map pin with the sunrise→violet→blue brand gradient (matches the logo artwork). */
 export function LogoMark({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
+  const id = `jaajoo-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-8", className)}>
       <defs>
-        <linearGradient
-          id={`fyndo-${id}`}
-          x1="4"
-          y1="2"
-          x2="28"
-          y2="30"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0" style={{ stopColor: "var(--brand-from, #2463d6)" }} />
-          <stop offset="1" style={{ stopColor: "var(--brand-to, #1fb5a3)" }} />
+        <linearGradient id={id} x1="6" y1="3" x2="26" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffb020" />
+          <stop offset=".3" stopColor="#ff5a3c" />
+          <stop offset=".55" stopColor="#e0338f" />
+          <stop offset=".78" stopColor="#8b3dff" />
+          <stop offset="1" stopColor="#2f7bff" />
         </linearGradient>
       </defs>
       <path
-        d="M16 1.8C9.2 1.8 4.2 6.8 4.2 13.3c0 7.7 9.6 15.6 10.9 16.6a1.5 1.5 0 0 0 1.8 0c1.3-1 10.9-8.9 10.9-16.6C27.8 6.8 22.8 1.8 16 1.8Z"
-        fill={`url(#fyndo-${id})`}
-      />
-      <circle cx="16" cy="13.2" r="7.1" fill="#fff" />
-      <path
-        d="M16 7.9l1.45 3.35 3.35 1.45-3.35 1.45L16 17.5l-1.45-3.35-3.35-1.45 3.35-1.45Z"
-        fill="#14305e"
+        fill={`url(#${id})`}
+        fillRule="evenodd"
+        d="M16 1.8C9.2 1.8 4.2 6.8 4.2 13.3c0 7.7 9.6 15.6 10.9 16.6a1.5 1.5 0 0 0 1.8 0c1.3-1 10.9-8.9 10.9-16.6C27.8 6.8 22.8 1.8 16 1.8Zm0 6.2a5.3 5.3 0 1 0 0 10.6 5.3 5.3 0 0 0 0-10.6Z"
       />
     </svg>
   );

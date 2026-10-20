@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "rtl",
     lang: "fa",
     background_color: "#fbfaf7",
-    theme_color: "#1f8f95",
+    theme_color: "#5b4bff",
     icons: [
       { src: "/icon.svg", type: "image/svg+xml", sizes: "any", purpose: "any" },
       { src: "/apple-icon", type: "image/png", sizes: "180x180" },

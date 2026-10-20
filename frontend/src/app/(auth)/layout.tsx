@@ -1,7 +1,7 @@
 import { CalendarRangeIcon, CoffeeIcon, ShieldCheckIcon } from "lucide-react";
 import Image from "next/image";
 
-import authImage from "@/assets/brand/fyndo-auth.webp";
+import authImage from "@/assets/brand/jaajoo-auth.webp";
 import { Logo, LogoMark } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { siteConfig } from "@/config/site";
@@ -22,7 +22,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       >
         <Image
           src={authImage}
-          alt={`${siteConfig.name} — مسافر و ربات دستیار فایندو در حال کشف شهر`}
+          alt={`${siteConfig.name} — مسافر و ربات دستیار جاجو در حال کشف شهر`}
           fill
           priority
           placeholder="blur"

@@ -1,3 +1,4 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
 from apps.accounts.admin_api import AdminUserViewSet
@@ -24,4 +25,7 @@ router.register(
 router.register("saved", views.SavedItemViewSet, basename="saved")
 router.register("admin/users", AdminUserViewSet, basename="admin-user")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("seo/landing-pages/", views.LandingPagesView.as_view(), name="landing-pages"),
+    *router.urls,
+]

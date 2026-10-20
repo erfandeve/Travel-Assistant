@@ -9,6 +9,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.ids import parse_object_id
 from apps.core.permissions import IsAdminOrReadOnly, IsAdminRole, IsBusinessOwner
@@ -457,3 +458,45 @@ class SavedItemViewSet(
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+
+class LandingPagesView(APIView):
+    """City × category pairs that have real (approved, non-sample) places — for SEO pages & sitemap.
+
+    A place counts for its own category and for its parent, so both «کافه» and «صبحانه‌سرا»
+    landing pages exist when there is content behind them.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        categories = {c.pk: c for c in Category.objects.all()}
+        cities = {c.pk: c for c in City.objects.all()}
+        counts: dict[tuple, int] = {}
+        rows = (
+            Place.objects.approved()
+            .filter(is_sample=False)
+            .values("city", "category")
+            .annotate(n=Count("pk"))
+            .values_list("city", "category", "n")
+        )
+        for city_id, category_id, n in rows:
+            category = categories.get(category_id)
+            seen = set()
+            while category is not None and category.pk not in seen:
+                seen.add(category.pk)
+                counts[(city_id, category.pk)] = counts.get((city_id, category.pk), 0) + n
+                category = categories.get(category.parent_id)
+        data = [
+            {
+                "city": cities[city_id].slug,
+                "city_name": cities[city_id].name,
+                "category": categories[category_id].slug,
+                "category_name": categories[category_id].name,
+                "count": n,
+            }
+            for (city_id, category_id), n in counts.items()
+            if city_id in cities
+        ]
+        data.sort(key=lambda r: -r["count"])
+        return Response(data)

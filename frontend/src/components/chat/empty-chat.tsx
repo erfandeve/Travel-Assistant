@@ -24,7 +24,7 @@ export function EmptyChat({ onPick }: { onPick: (text: string) => void }) {
       <LogoMark className="size-14 shadow-lift" />
       <div className="space-y-2">
         <h2 className="text-2xl font-bold sm:text-3xl">
-          {firstName ? `سلام ${firstName}! من فایندو هستم` : "سلام! من فایندو هستم"}
+          {firstName ? `سلام ${firstName}! من جاجو هستم` : "سلام! من جاجو هستم"}
         </h2>
         <p className="mx-auto max-w-md leading-8 text-muted-foreground">
           بگو کجا می‌خوای بری؛ شهر، بودجه و حال‌وهوای سفرت را بگو تا برنامه بچینم، یا بپرس نزدیکت

@@ -101,3 +101,22 @@ def test_detail_includes_menu_activities_and_hides_unapproved(api, make_place):
 
     pending = make_place(name="منتظر", status=PlaceStatus.PENDING)
     assert api.get(f"/api/v1/places/{pending.slug}/").status_code == 404
+
+
+def test_landing_pages_count_parents_and_skip_samples(make_place, taxonomy, geo):
+    from rest_framework.test import APIClient
+
+    make_place(category=taxonomy["fast_food"])
+    make_place(category=taxonomy["fast_food"])
+    make_place(category=taxonomy["fun"], city=geo["gorgan"])
+    make_place(category=taxonomy["fun"], is_sample=True)
+    make_place(category=taxonomy["fun"], status=PlaceStatus.PENDING)
+
+    res = APIClient().get("/api/v1/seo/landing-pages/")
+    assert res.status_code == 200
+    pairs = {(r["city"], r["category"]): r["count"] for r in res.json()}
+    assert pairs == {
+        ("tehran", "fast-food"): 2,
+        ("tehran", "restaurant"): 2,
+        ("gorgan", "entertainment"): 1,
+    }

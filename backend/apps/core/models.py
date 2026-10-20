@@ -74,3 +74,21 @@ class SiteSettings(models.Model):
         obj, _ = cls.objects.get_or_create(singleton_key="default")
         cache.set(cls.CACHE_KEY, obj, 60)
         return obj
+
+
+class ContactMessage(TimeStampedModel):
+    """Messages sent from the public «تماس با ما» page; read by admins in the panel."""
+
+    name = models.CharField("نام", max_length=80)
+    contact = models.CharField("ایمیل یا شماره تماس", max_length=120)
+    subject = models.CharField("موضوع", max_length=120, blank=True)
+    message = models.TextField("پیام", max_length=3000)
+    is_read = models.BooleanField("خوانده‌شده", default=False, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "پیام تماس"
+        verbose_name_plural = "پیام‌های تماس"
+
+    def __str__(self):
+        return f"{self.name}: {self.subject or self.message[:40]}"

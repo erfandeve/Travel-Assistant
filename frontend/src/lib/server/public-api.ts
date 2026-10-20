@@ -89,3 +89,19 @@ export async function getAllPlaceSlugs(): Promise<{ slug: string; updated: strin
   }
   return out;
 }
+
+export interface LandingPage {
+  city: string;
+  city_name: string;
+  category: string;
+  category_name: string;
+  count: number;
+}
+
+/** City × category pairs with real places — drives «کافه در تهران»-style pages and the sitemap. */
+export async function getLandingPages(): Promise<LandingPage[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("places");
+  return getJSON<LandingPage[]>("/seo/landing-pages/", []);
+}

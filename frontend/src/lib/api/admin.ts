@@ -116,6 +116,16 @@ export interface SiteSettings {
   updated_at: string;
 }
 
+export interface ContactMessage {
+  id: string;
+  name: string;
+  contact: string;
+  subject: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
 type Query = Record<string, string | number | boolean | undefined | null>;
 
 export const adminApi = {
@@ -179,7 +189,23 @@ export const adminApi = {
   activatePrompt: (id: string) =>
     api<SystemPrompt>(`/admin/prompts/${id}/activate/`, { method: "POST", body: {} }),
   useDefaultPrompt: () => api<void>("/admin/prompts/use-default/", { method: "POST", body: {} }),
+
+  messages: (query: Query) => api<Paginated<ContactMessage>>("/admin/contact-messages/", { query }),
+  markMessage: (id: string, is_read: boolean) =>
+    api<ContactMessage>(`/admin/contact-messages/${id}/`, { method: "PATCH", body: { is_read } }),
+  deleteMessage: (id: string) => api<void>(`/admin/contact-messages/${id}/`, { method: "DELETE" }),
 };
+
+/** Public «تماس با ما» form. */
+export function sendContactMessage(body: {
+  name: string;
+  contact: string;
+  subject: string;
+  message: string;
+  website?: string;
+}) {
+  return api<ContactMessage>("/contact/", { method: "POST", body });
+}
 
 export const adminKeys = {
   stats: (days: number) => ["admin", "stats", days] as const,
@@ -190,4 +216,6 @@ export const adminKeys = {
   conversation: (id: string) => ["admin", "conversation", id] as const,
   settings: ["admin", "settings"] as const,
   prompts: ["admin", "prompts"] as const,
+  messages: (q: Query) => ["admin", "messages", q] as const,
+  allMessages: ["admin", "messages"] as const,
 };

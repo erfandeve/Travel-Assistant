@@ -6,7 +6,7 @@ from .env import BASE_DIR, env_bool, env_float, env_int, env_list, env_str
 
 # --- Core -------------------------------------------------------------------
 
-APP_NAME = env_str("APP_NAME", "فایندو")
+APP_NAME = env_str("APP_NAME", "جاجو")
 SECRET_KEY = env_str("DJANGO_SECRET_KEY")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 
@@ -148,6 +148,7 @@ REST_FRAMEWORK = {
         "auth": env_str("THROTTLE_AUTH", "20/min"),
         "chat": env_str("THROTTLE_CHAT", "20/min"),
         "anon": env_str("THROTTLE_ANON", "60/min"),
+        "contact": env_str("THROTTLE_CONTACT", "5/hour"),
         "user": env_str("THROTTLE_USER", "300/min"),
     },
 }

@@ -63,10 +63,10 @@
   --card-foreground: oklch(0.2 0.02 240);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.02 240);
-  --primary: oklch(0.5 0.1 195);
-  --primary-foreground: oklch(0.99 0.005 195);
-  --secondary: oklch(0.955 0.012 195);
-  --secondary-foreground: oklch(0.32 0.06 200);
+  --primary: oklch(0.52 0.2 272);
+  --primary-foreground: oklch(0.99 0.005 272);
+  --secondary: oklch(0.955 0.02 280);
+  --secondary-foreground: oklch(0.34 0.1 275);
   --muted: oklch(0.96 0.006 85);
   --muted-foreground: oklch(0.47 0.02 240);
   --accent: oklch(0.95 0.035 80);
@@ -78,24 +78,25 @@
   --saffron-foreground: oklch(0.28 0.06 60);
   --border: oklch(0.91 0.008 85);
   --input: oklch(0.9 0.01 85);
-  --ring: oklch(0.6 0.1 195);
-  --chart-1: oklch(0.6 0.1 195);
+  --ring: oklch(0.6 0.17 272);
+  --chart-1: oklch(0.58 0.19 272);
   --chart-2: oklch(0.79 0.15 75);
   --chart-3: oklch(0.55 0.13 155);
   --chart-4: oklch(0.6 0.15 300);
   --chart-5: oklch(0.62 0.18 25);
   --sidebar: oklch(0.975 0.005 85);
   --sidebar-foreground: oklch(0.2 0.02 240);
-  --sidebar-primary: oklch(0.5 0.1 195);
-  --sidebar-primary-foreground: oklch(0.99 0.005 195);
+  --sidebar-primary: oklch(0.52 0.2 272);
+  --sidebar-primary-foreground: oklch(0.99 0.005 272);
   --sidebar-accent: oklch(0.945 0.01 85);
   --sidebar-accent-foreground: oklch(0.2 0.02 240);
   --sidebar-border: oklch(0.91 0.008 85);
-  --sidebar-ring: oklch(0.6 0.1 195);
+  --sidebar-ring: oklch(0.6 0.17 272);
 
-  /* Brand gradient (Fyndo logo: blue → teal) */
-  --brand-from: oklch(0.52 0.17 258);
-  --brand-to: oklch(0.68 0.13 183);
+  /* Brand gradient (Jaajoo logo: sunrise orange → magenta → violet → blue) */
+  --brand-from: oklch(0.72 0.18 50);
+  --brand-via: oklch(0.6 0.24 340);
+  --brand-to: oklch(0.56 0.21 268);
 
   --shadow-color: 220 40% 20%;
   --shadow-soft:
@@ -112,10 +113,10 @@
   --card-foreground: oklch(0.95 0.006 85);
   --popover: oklch(0.22 0.014 235);
   --popover-foreground: oklch(0.95 0.006 85);
-  --primary: oklch(0.74 0.11 190);
-  --primary-foreground: oklch(0.18 0.03 200);
-  --secondary: oklch(0.27 0.03 200);
-  --secondary-foreground: oklch(0.9 0.03 190);
+  --primary: oklch(0.72 0.15 275);
+  --primary-foreground: oklch(0.17 0.04 275);
+  --secondary: oklch(0.28 0.05 278);
+  --secondary-foreground: oklch(0.9 0.04 278);
   --muted: oklch(0.25 0.012 235);
   --muted-foreground: oklch(0.72 0.015 235);
   --accent: oklch(0.3 0.04 70);
@@ -127,18 +128,19 @@
   --saffron-foreground: oklch(0.22 0.05 60);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.7 0.1 190);
+  --ring: oklch(0.7 0.14 275);
   --sidebar: oklch(0.19 0.013 235);
   --sidebar-foreground: oklch(0.95 0.006 85);
-  --sidebar-primary: oklch(0.74 0.11 190);
-  --sidebar-primary-foreground: oklch(0.18 0.03 200);
+  --sidebar-primary: oklch(0.72 0.15 275);
+  --sidebar-primary-foreground: oklch(0.17 0.04 275);
   --sidebar-accent: oklch(0.25 0.014 235);
   --sidebar-accent-foreground: oklch(0.95 0.006 85);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.7 0.1 190);
+  --sidebar-ring: oklch(0.7 0.14 275);
   --shadow-color: 220 60% 3%;
-  --brand-from: oklch(0.66 0.15 255);
-  --brand-to: oklch(0.78 0.12 183);
+  --brand-from: oklch(0.78 0.16 55);
+  --brand-via: oklch(0.7 0.21 340);
+  --brand-to: oklch(0.7 0.17 265);
 }
 
 @layer base {
@@ -179,13 +181,13 @@
 }
 /* Mirror direction-bearing icons (arrows, chevrons) in RTL */
 @utility text-brand-gradient {
-  background-image: linear-gradient(120deg, var(--brand-from), var(--brand-to));
+  background-image: linear-gradient(120deg, var(--brand-from), var(--brand-via), var(--brand-to));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 @utility bg-brand-gradient {
-  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-via), var(--brand-to));
 }
 @keyframes float-soft {
   0%,
