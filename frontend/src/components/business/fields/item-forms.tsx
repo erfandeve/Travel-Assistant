@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon, PlusIcon, StarIcon } from "lucide-react";
+import { InfoIcon, Loader2Icon, PlusIcon, QrCodeIcon, StarIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { MENU_SECTIONS } from "@/lib/api/business";
-import { toEnDigits } from "@/lib/format";
+import { toEnDigits, toFaDigits } from "@/lib/format";
 
 import { tomanSchema } from "../schema";
 import { Field, aria } from "./field";
@@ -258,5 +259,77 @@ export function ActivityForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Asked first on the menu step: the full menu lives behind a link or QR code. */
+export function MenuLinkFields({
+  urlField,
+  urlError,
+  qrPicker,
+  footer,
+}: {
+  urlField: ComponentProps<"input">;
+  urlError?: string;
+  qrPicker: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <div className="space-y-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+      <div className="flex items-start gap-2">
+        <QrCodeIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+        <div className="space-y-1">
+          <p className="font-medium">اول: لینک یا QR کد منوی کامل</p>
+          <p className="text-sm leading-6 text-muted-foreground">
+            اگر منوی آنلاین دارید لینک آن یا تصویر QR کدش را وارد کنید تا مشتری‌ها منوی کامل را
+            ببینند. بعد حداکثر ۷ آیتم شاخص را با قیمت ثبت کنید.
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+        <Field id="menu_url" label="لینک منوی آنلاین" optional error={urlError}>
+          <Input
+            dir="ltr"
+            inputMode="url"
+            className="h-11 text-left"
+            placeholder="https://menu.example.ir"
+            {...aria("menu_url", urlError)}
+            {...urlField}
+          />
+        </Field>
+        {qrPicker}
+      </div>
+      {footer}
+    </div>
+  );
+}
+
+export function LimitHeading({
+  title,
+  count,
+  limit,
+}: {
+  title?: string;
+  count: number;
+  limit: number;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 text-sm">
+      {title && <span className="font-medium">{title}</span>}
+      <span
+        className={count >= limit ? "font-medium text-saffron-foreground" : "text-muted-foreground"}
+      >
+        {toFaDigits(count)} از {toFaDigits(limit)}
+      </span>
+    </div>
+  );
+}
+
+export function LimitReached({ limit, what }: { limit: number; what: string }) {
+  return (
+    <p className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm leading-6 text-muted-foreground">
+      <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      به سقف {toFaDigits(limit)} {what} رسیده‌اید. برای افزودن مورد جدید، یکی از موارد را حذف کنید.
+    </p>
   );
 }

@@ -169,6 +169,8 @@ export interface PlaceDetail extends PlaceCard {
   opening_hours: OpeningHours;
   opening_hours_display: { day: DayKey; label: string; intervals: [string, string][] | null }[];
   hours_note: string;
+  menu_url: string;
+  menu_qr: string | null;
   gallery: PlaceImage[];
   menu: MenuSection[];
   activities: Activity[];

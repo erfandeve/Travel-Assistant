@@ -296,6 +296,8 @@ class PlaceDetailSerializer(PlaceCardSerializer):
             "opening_hours",
             "opening_hours_display",
             "hours_note",
+            "menu_url",
+            "menu_qr",
             "gallery",
             "menu",
             "activities",
@@ -347,6 +349,8 @@ class PlaceManageSerializer(TaxonomyRefMixin, serializers.ModelSerializer):
     cover = ProcessedImageField(required=False, allow_null=True)
     logo_thumb = serializers.ImageField(read_only=True)
     cover_thumb = serializers.ImageField(read_only=True)
+    menu_qr = ProcessedImageField(required=False, allow_null=True)
+    item_limits = serializers.SerializerMethodField()
     status_label = serializers.CharField(source="get_status_display", read_only=True)
     saved_count = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
@@ -381,6 +385,9 @@ class PlaceManageSerializer(TaxonomyRefMixin, serializers.ModelSerializer):
             "cover_thumb",
             "opening_hours",
             "hours_note",
+            "menu_url",
+            "menu_qr",
+            "item_limits",
             "price_level",
             "avg_cost_per_person",
             "admin_score",
@@ -421,6 +428,9 @@ class PlaceManageSerializer(TaxonomyRefMixin, serializers.ModelSerializer):
             for name in ADMIN_ONLY_FIELDS:
                 if name in self.fields:
                     self.fields[name].read_only = True
+
+    def get_item_limits(self, obj) -> dict:
+        return obj.item_limits() if obj.pk else {}
 
     def get_saved_count(self, obj) -> int:
         return obj.saved_by.count() if obj.pk else 0

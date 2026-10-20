@@ -12,6 +12,7 @@ from rest_framework.response import Response
 
 from apps.core.ids import parse_object_id
 from apps.core.permissions import IsAdminOrReadOnly, IsAdminRole, IsBusinessOwner
+from apps.core.text import fa_digits
 
 from .hours import TEHRAN, parse_open_at
 from .models import (
@@ -402,17 +403,30 @@ class PlaceChildViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return self.model.objects.filter(place=self.get_place())
 
+    limit_key: str = ""
+    limit_message = ""
+
     def perform_create(self, serializer):
-        serializer.save(place=self.get_place())
+        place = self.get_place()
+        limit = place.item_limits().get(self.limit_key)
+        if limit is not None and self.get_queryset().count() >= limit:
+            raise ValidationError(self.limit_message.format(limit=fa_digits(limit)))
+        serializer.save(place=place)
 
 
 class ManageMenuItemViewSet(PlaceChildViewSet):
     model = MenuItem
+    limit_key = "menu"
+    limit_message = (
+        "حداکثر {limit} آیتم منو مجاز است. منوی کامل را با لینک منوی آنلاین یا QR کد اضافه کنید."
+    )
     serializer_class = MenuItemSerializer
 
 
 class ManageActivityViewSet(PlaceChildViewSet):
     model = Activity
+    limit_key = "activities"
+    limit_message = "برای فروشگاه‌ها حداکثر {limit} محصول شاخص مجاز است."
     serializer_class = ActivitySerializer
 
 

@@ -246,3 +246,69 @@ def test_protected_deletes_return_persian_400(auth_api, admin_user, make_place, 
         client.patch("/api/v1/tags/burger/", {"slug": "burgers"}, format="json").status_code == 400
     )
     assert client.delete("/api/v1/tags/pizza/").status_code == 204
+
+
+class TestItemLimits:
+    def test_menu_is_limited_to_seven_items(self, auth_api, owner, make_place, settings):
+        settings.MENU_ITEMS_LIMIT = 7
+        place = make_place(owner=owner)
+        client = auth_api(owner)
+        url = f"{MANAGE}{place.pk}/menu-items/"
+        for i in range(7):
+            assert (
+                client.post(url, {"name": f"غذا {i}", "price": 1000}, format="json").status_code
+                == 201
+            )
+        res = client.post(url, {"name": "هشتم", "price": 1000}, format="json")
+        assert res.status_code == 400
+        assert "۷" in res.data["detail"]
+        assert client.get(f"{MANAGE}{place.pk}/").data["item_limits"] == {
+            "menu": 7,
+            "activities": None,
+        }
+
+    def test_shops_limited_to_ten_products_entertainment_unlimited(
+        self, auth_api, owner, make_place, taxonomy, settings
+    ):
+        from apps.places.models import Category
+
+        settings.SHOP_ITEMS_LIMIT = 10
+        shop_cat = Category.objects.create(name="پوشاک", slug="clothing", kind="shopping")
+        shop = make_place(owner=owner, category=shop_cat)
+        fun = make_place(owner=owner, category=taxonomy["fun"])
+        client = auth_api(owner)
+        for i in range(10):
+            res = client.post(
+                f"{MANAGE}{shop.pk}/activities/", {"name": f"مانتو {i}", "price": 1}, format="json"
+            )
+            assert res.status_code == 201
+        assert (
+            client.post(
+                f"{MANAGE}{shop.pk}/activities/", {"name": "x", "price": 1}, format="json"
+            ).status_code
+            == 400
+        )
+        for i in range(12):
+            res = client.post(
+                f"{MANAGE}{fun.pk}/activities/", {"name": f"بازی {i}", "price": 1}, format="json"
+            )
+            assert res.status_code == 201
+
+    def test_menu_link_and_qr(self, auth_api, owner, make_place, api):
+        from .conftest import image_upload
+
+        place = make_place(owner=owner)
+        client = auth_api(owner)
+        res = client.patch(
+            f"{MANAGE}{place.pk}/", {"menu_url": "https://menu.example.ir/cafe"}, format="json"
+        )
+        assert res.status_code == 200
+        res = client.patch(
+            f"{MANAGE}{place.pk}/", {"menu_qr": image_upload(size=(400, 400))}, format="multipart"
+        )
+        assert res.status_code == 200 and res.data["menu_qr"].endswith(".webp")
+        public = api.get(f"/api/v1/places/{place.slug}/").data
+        assert public["menu_url"] == "https://menu.example.ir/cafe"
+        assert public["menu_qr"]
+        bad = client.patch(f"{MANAGE}{place.pk}/", {"menu_url": "not a url"}, format="json")
+        assert bad.status_code == 400

@@ -76,6 +76,8 @@ export const placeFormSchema = z.object({
   // Hours
   opening_hours: z.record(z.string(), z.array(z.tuple([z.string(), z.string()]))),
   hours_note: z.string().trim().max(200),
+  // Full menu outside the site (shown next to the up-to-7 highlighted items)
+  menu_url: optionalUrl,
 });
 
 export type PlaceFormInput = z.input<typeof placeFormSchema>;
@@ -94,6 +96,7 @@ export const STEP_FIELDS = {
   location: ["province", "city", "address", "latitude", "longitude"],
   contact: ["phone", "website", "instagram", "telegram"],
   hours: ["opening_hours", "hours_note"],
+  items: ["menu_url"],
 } as const satisfies Record<string, readonly (keyof PlaceFormInput)[]>;
 
 export const DEFAULT_HOURS: OpeningHours = Object.fromEntries(
@@ -119,6 +122,7 @@ export const emptyPlaceForm: PlaceFormInput = {
   telegram: "",
   opening_hours: DEFAULT_HOURS as Record<string, [string, string][]>,
   hours_note: "",
+  menu_url: "",
 };
 
 /** Payload for POST/PATCH /manage/places/ (province is derived from the city server-side). */
@@ -158,4 +162,14 @@ export function validateImageFile(file: File): string | null {
   if (!ACCEPTED_IMAGES.split(",").includes(file.type)) return "فقط تصاویر JPG، PNG یا WebP.";
   if (file.size > MAX_IMAGE_MB * 1024 * 1024) return `حجم هر تصویر حداکثر ${MAX_IMAGE_MB} مگابایت.`;
   return null;
+}
+
+// --- Listing limits (mirror backend MENU_ITEMS_LIMIT / SHOP_ITEMS_LIMIT) -----------------------
+
+export const MENU_ITEMS_LIMIT = 7;
+export const SHOP_ITEMS_LIMIT = 10;
+
+/** null = unlimited (entertainment, lodging, nature, culture). */
+export function itemLimitsForKind(kind: string | undefined) {
+  return { menu: MENU_ITEMS_LIMIT, activities: kind === "shopping" ? SHOP_ITEMS_LIMIT : null };
 }

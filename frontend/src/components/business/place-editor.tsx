@@ -41,7 +41,13 @@ import { BasicsFields } from "./fields/basics-fields";
 import { ContactFields } from "./fields/contact-fields";
 import { HoursEditor } from "./fields/hours-editor";
 import { ImagePicker } from "./fields/image-picker";
-import { ActivityForm, MenuItemForm } from "./fields/item-forms";
+import {
+  ActivityForm,
+  LimitHeading,
+  LimitReached,
+  MenuItemForm,
+  MenuLinkFields,
+} from "./fields/item-forms";
 import { LocationFields } from "./fields/location-fields";
 import {
   emptyPlaceForm,
@@ -75,6 +81,7 @@ function toForm(place: ManagedPlace): PlaceFormInput {
     telegram: place.telegram,
     opening_hours: (place.opening_hours ?? {}) as Record<string, [string, string][]>,
     hours_note: place.hours_note,
+    menu_url: place.menu_url ?? "",
   };
 }
 
@@ -222,10 +229,10 @@ function Editor({
             <PhotosTab place={place} />
           </TabsContent>
           <TabsContent value="menu">
-            <MenuTab placeId={place.id} />
+            <MenuTab place={place} />
           </TabsContent>
           <TabsContent value="activities">
-            <ActivitiesTab placeId={place.id} />
+            <ActivitiesTab place={place} />
           </TabsContent>
         </div>
       </Tabs>
@@ -345,14 +352,19 @@ function PhotosTab({ place }: { place: ManagedPlace }) {
   );
 }
 
-function MenuTab({ placeId }: { placeId: string }) {
+function MenuTab({ place }: { place: ManagedPlace }) {
+  const placeId = place.id;
   const qc = useQueryClient();
   const key = businessKeys.menu(placeId);
   const items = useQuery({ queryKey: key, queryFn: () => businessApi.menuItems(placeId) });
   const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const limit = place.item_limits?.menu ?? null;
+  const count = items.data?.length ?? 0;
 
   return (
     <div className="space-y-5">
+      <MenuLinkSection place={place} />
+      {limit != null && <LimitHeading title="آیتم‌های شاخص منو" count={count} limit={limit} />}
       {items.data?.length ? (
         <ul className="divide-y divide-border rounded-2xl border border-border">
           {items.data.map((item) => (
@@ -417,30 +429,103 @@ function MenuTab({ placeId }: { placeId: string }) {
           {items.isPending ? "در حال بارگذاری…" : "هنوز آیتمی در منو ثبت نشده است."}
         </p>
       )}
-      <MenuItemForm
-        onSubmit={async (v) => {
-          try {
-            await businessApi.addMenuItem(placeId, { ...v, image: v.image });
-            toast.success(`«${v.name}» به منو اضافه شد.`);
-            refresh();
-          } catch (e) {
-            toast.error(errorMessage(e));
-            throw e;
-          }
-        }}
-      />
+      {limit != null && count >= limit ? (
+        <LimitReached limit={limit} what="آیتم منو" />
+      ) : (
+        <MenuItemForm
+          onSubmit={async (v) => {
+            try {
+              await businessApi.addMenuItem(placeId, { ...v, image: v.image });
+              toast.success(`«${v.name}» به منو اضافه شد.`);
+              refresh();
+            } catch (e) {
+              toast.error(errorMessage(e));
+              throw e;
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function ActivitiesTab({ placeId }: { placeId: string }) {
+function MenuLinkSection({ place }: { place: ManagedPlace }) {
+  const qc = useQueryClient();
+  const [url, setUrl] = useState(place.menu_url ?? "");
+  const [error, setError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+
+  const apply = async (run: () => Promise<ManagedPlace>, message: string) => {
+    setBusy(true);
+    try {
+      const updated = await run();
+      qc.setQueryData(businessKeys.place(place.id), updated);
+      toast.success(message);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveUrl = () => {
+    const value = url.trim();
+    if (value && !/^https?:\/\/\S+\.\S+/.test(value)) {
+      setError("یک آدرس معتبر وارد کنید (با https:// شروع شود).");
+      return;
+    }
+    setError(undefined);
+    void apply(() => businessApi.update(place.id, { menu_url: value }), "لینک منو ذخیره شد.");
+  };
+
+  return (
+    <MenuLinkFields
+      urlField={{
+        name: "menu_url",
+        value: url,
+        onChange: (e) => setUrl(e.target.value),
+      }}
+      urlError={error}
+      qrPicker={
+        <ImagePicker
+          label="QR کد منو"
+          aspect="square"
+          file={null}
+          existingUrl={place.menu_qr}
+          onChange={(f) =>
+            f &&
+            void apply(() => businessApi.uploadMedia(place.id, { menu_qr: f }), "QR منو به‌روز شد.")
+          }
+          hint="تصویر QR منوی آنلاین"
+        />
+      }
+      footer={
+        <Button
+          type="button"
+          variant="outline"
+          onClick={saveUrl}
+          disabled={busy || url.trim() === (place.menu_url ?? "")}
+        >
+          {busy ? <Loader2Icon className="animate-spin" /> : <SaveIcon />}
+          ذخیره‌ی لینک منو
+        </Button>
+      }
+    />
+  );
+}
+
+function ActivitiesTab({ place }: { place: ManagedPlace }) {
+  const placeId = place.id;
   const qc = useQueryClient();
   const key = businessKeys.activities(placeId);
   const items = useQuery({ queryKey: key, queryFn: () => businessApi.activities(placeId) });
   const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const limit = place.item_limits?.activities ?? null;
+  const count = items.data?.length ?? 0;
 
   return (
     <div className="space-y-5">
+      {limit != null && <LimitHeading title="محصولات شاخص" count={count} limit={limit} />}
       {items.data?.length ? (
         <ul className="divide-y divide-border rounded-2xl border border-border">
           {items.data.map((a) => (
@@ -474,18 +559,22 @@ function ActivitiesTab({ placeId }: { placeId: string }) {
           {items.isPending ? "در حال بارگذاری…" : "هنوز فعالیتی ثبت نشده است."}
         </p>
       )}
-      <ActivityForm
-        onSubmit={async (v) => {
-          try {
-            await businessApi.addActivity(placeId, v);
-            toast.success(`«${v.name}» اضافه شد.`);
-            refresh();
-          } catch (e) {
-            toast.error(errorMessage(e));
-            throw e;
-          }
-        }}
-      />
+      {limit != null && count >= limit ? (
+        <LimitReached limit={limit} what="محصول" />
+      ) : (
+        <ActivityForm
+          onSubmit={async (v) => {
+            try {
+              await businessApi.addActivity(placeId, v);
+              toast.success(`«${v.name}» اضافه شد.`);
+              refresh();
+            } catch (e) {
+              toast.error(errorMessage(e));
+              throw e;
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

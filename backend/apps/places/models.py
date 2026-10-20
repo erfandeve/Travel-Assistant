@@ -248,6 +248,12 @@ class Place(ThumbnailMixin, TimeStampedModel):
         "ساعت کاری", default=dict, blank=True, validators=[validate_opening_hours]
     )
     hours_note = models.CharField("توضیح ساعت کاری / تعطیلات", max_length=200, blank=True)
+
+    # Full menu outside our site (online menu link and/or a QR code image)
+    menu_url = models.URLField("لینک منوی آنلاین", blank=True)
+    menu_qr = models.ImageField(
+        "تصویر QR کد منو", upload_to=UploadTo("places/menu-qr"), null=True, blank=True
+    )
     price_level = models.PositiveSmallIntegerField(
         "سطح قیمت", default=2, validators=[MinValueValidator(1), MaxValueValidator(4)]
     )
@@ -301,6 +307,16 @@ class Place(ThumbnailMixin, TimeStampedModel):
 
     def is_open(self, when=None) -> bool | None:
         return is_open_at(self.opening_hours, when)
+
+    def item_limits(self) -> dict:
+        """Max menu items / activities for this place (None = unlimited)."""
+        from django.conf import settings as dj
+
+        shop = self.category.kind == CategoryKind.SHOPPING if self.category_id else False
+        return {
+            "menu": dj.MENU_ITEMS_LIMIT or None,
+            "activities": (dj.SHOP_ITEMS_LIMIT or None) if shop else None,
+        }
 
     def compute_rank_score(self, weights: RankingWeights | None = None) -> float:
         return composite_score(

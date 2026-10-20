@@ -156,6 +156,7 @@ def get_place_details_tool(args: PlaceIdArgs, ctx: ToolContext) -> dict:
         "phone": place.phone,
         "opening_hours": {DAY_LABELS[d]: hours.get(d) for d in DAYS},
         "hours_note": place.hours_note,
+        "full_menu_url": place.menu_url or None,
         "menu": [_menu_item(i) for i in menu],
         "activities": [_activity(a) for a in activities],
     }

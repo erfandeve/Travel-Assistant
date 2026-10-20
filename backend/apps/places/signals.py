@@ -34,4 +34,6 @@ def delete_image_files(sender, instance, **kwargs):
     if not thumbnails or sender._meta.app_label != "places":
         return
     fields = [*thumbnails.keys(), *(thumb for thumb, _ in thumbnails.values())]
+    if sender is Place:
+        fields.append("menu_qr")
     _delete_files(instance, fields)

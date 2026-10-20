@@ -128,6 +128,9 @@ STORAGES = {
 # put a CDN or reverse proxy in front for real production traffic).
 SERVE_MEDIA = env_bool("SERVE_MEDIA", DEBUG)
 MAX_UPLOAD_IMAGE_MB = env_int("MAX_UPLOAD_IMAGE_MB", 5)
+# Business rules for listings: max menu items per place, max products per shop (0 = unlimited).
+MENU_ITEMS_LIMIT = env_int("MENU_ITEMS_LIMIT", 7)
+SHOP_ITEMS_LIMIT = env_int("SHOP_ITEMS_LIMIT", 10)
 DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_IMAGE_MB * 1024 * 1024 + 1024 * 1024
 
 # --- DRF / JWT / OpenAPI -----------------------------------------------------

@@ -42,7 +42,7 @@ export function PlaceDetailView({
     ...(place.cover ? [{ id: "cover", image: place.cover, caption: place.name }] : []),
     ...place.gallery.map((g) => ({ id: g.id, image: g.image, caption: g.caption })),
   ];
-  const hasMenu = place.menu.length > 0;
+  const hasMenu = place.menu.length > 0 || !!place.menu_url || !!place.menu_qr;
   const hasActivities = place.activities.length > 0;
   const tab =
     (initialTab === "menu" && !hasMenu) || (initialTab === "activities" && !hasActivities)
@@ -160,8 +160,37 @@ export function PlaceDetailView({
         </TabsContent>
 
         {hasMenu && (
-          <TabsContent value="menu" className="pt-4">
-            <MenuSections sections={place.menu} />
+          <TabsContent value="menu" className="space-y-5 pt-4">
+            {(place.menu_url || place.menu_qr) && (
+              <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-muted/40 p-4">
+                {place.menu_qr && (
+                  <MediaImage
+                    src={place.menu_qr}
+                    alt={`QR کد منوی ${place.name}`}
+                    width={112}
+                    height={112}
+                    className="size-28 rounded-xl bg-white object-contain p-1"
+                  />
+                )}
+                <div className="space-y-2">
+                  <p className="font-medium">منوی کامل</p>
+                  <p className="text-sm text-muted-foreground">
+                    {place.menu_qr
+                      ? "QR کد را اسکن کنید یا منوی آنلاین را باز کنید."
+                      : "همه‌ی آیتم‌ها و قیمت‌ها در منوی آنلاین."}
+                  </p>
+                  {place.menu_url && (
+                    <Button asChild size="sm" variant="outline">
+                      <a href={place.menu_url} target="_blank" rel="noopener noreferrer nofollow">
+                        <ExternalLinkIcon />
+                        مشاهده‌ی منوی کامل
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+            {place.menu.length > 0 && <MenuSections sections={place.menu} />}
           </TabsContent>
         )}
 

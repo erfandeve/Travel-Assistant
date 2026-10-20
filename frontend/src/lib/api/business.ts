@@ -38,6 +38,10 @@ export interface ManagedPlace {
   cover_thumb: string | null;
   opening_hours: OpeningHours;
   hours_note: string;
+  menu_url: string;
+  menu_qr: string | null;
+  /** null = unlimited */
+  item_limits: { menu?: number | null; activities?: number | null };
   price_level: number;
   avg_cost_per_person: number;
   admin_score: number;
@@ -77,6 +81,7 @@ export type PlaceWrite = Partial<
     | "telegram"
     | "opening_hours"
     | "hours_note"
+    | "menu_url"
     | "price_level"
     | "avg_cost_per_person"
   >
@@ -122,10 +127,11 @@ export const businessApi = {
   create: (data: PlaceWrite) => api<ManagedPlace>(`${base}/`, { method: "POST", body: data }),
   update: (id: string, data: PlaceWrite) =>
     api<ManagedPlace>(`${base}/${id}/`, { method: "PATCH", body: data }),
-  uploadMedia: (id: string, files: { logo?: File; cover?: File }) => {
+  uploadMedia: (id: string, files: { logo?: File; cover?: File; menu_qr?: File }) => {
     const form = new FormData();
     if (files.logo) form.append("logo", files.logo);
     if (files.cover) form.append("cover", files.cover);
+    if (files.menu_qr) form.append("menu_qr", files.menu_qr);
     return api<ManagedPlace>(`${base}/${id}/`, { method: "PATCH", body: form });
   },
   remove: (id: string) => api<void>(`${base}/${id}/`, { method: "DELETE" }),

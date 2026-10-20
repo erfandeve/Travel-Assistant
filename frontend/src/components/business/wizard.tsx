@@ -35,12 +35,19 @@ import { BasicsFields, useTaxonomy } from "./fields/basics-fields";
 import { ContactFields } from "./fields/contact-fields";
 import { HoursEditor } from "./fields/hours-editor";
 import { GalleryPicker, ImagePicker } from "./fields/image-picker";
-import { ActivityForm, MenuItemForm } from "./fields/item-forms";
+import {
+  ActivityForm,
+  LimitHeading,
+  LimitReached,
+  MenuItemForm,
+  MenuLinkFields,
+} from "./fields/item-forms";
 import { LocationFields } from "./fields/location-fields";
 import {
   DAYS,
   emptyPlaceForm,
   placeFormSchema,
+  itemLimitsForKind,
   STEP_FIELDS,
   toPlacePayload,
   type ActivityDraft,
@@ -96,6 +103,7 @@ function WizardInner() {
   const [logo, setLogo] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [gallery, setGallery] = useState<File[]>([]);
+  const [menuQr, setMenuQr] = useState<File | null>(null);
   const [menu, setMenu] = useState<MenuDraft[]>(
     () => initialDraft?.menu.map((m) => ({ ...m, image: null })) ?? [],
   );
@@ -174,11 +182,12 @@ function WizardInner() {
         placeId = place.id;
         setCreatedId(place.id);
       }
-      if (logo || cover) {
-        progress("بارگذاری لوگو و کاور…");
+      if (logo || cover || menuQr) {
+        progress("بارگذاری لوگو، کاور و QR منو…");
         await businessApi.uploadMedia(placeId, {
           logo: logo ?? undefined,
           cover: cover ?? undefined,
+          menu_qr: menuQr ?? undefined,
         });
       }
       for (const [i, file] of gallery.entries()) {
@@ -299,6 +308,8 @@ function WizardInner() {
           )}
           {current.key === "items" && (
             <ItemsStep
+              menuQr={menuQr}
+              setMenuQr={setMenuQr}
               menu={menu}
               setMenu={setMenu}
               activities={activities}
@@ -310,6 +321,7 @@ function WizardInner() {
               logo={logo}
               cover={cover}
               galleryCount={gallery.length}
+              menuQr={menuQr}
               menu={menu}
               activities={activities}
               onEdit={goTo}
@@ -546,19 +558,29 @@ function AccountStep({ onDone }: { onDone: () => void }) {
 }
 
 function ItemsStep({
+  menuQr,
+  setMenuQr,
   menu,
   setMenu,
   activities,
   setActivities,
 }: {
+  menuQr: File | null;
+  setMenuQr: (f: File | null) => void;
   menu: MenuDraft[];
   setMenu: (m: MenuDraft[]) => void;
   activities: ActivityDraft[];
   setActivities: (a: ActivityDraft[]) => void;
 }) {
   const { categories } = useTaxonomy();
-  const categorySlug = useFormContext<PlaceFormInput>().watch("category");
+  const {
+    register,
+    watch,
+    formState: { errors },
+  } = useFormContext<PlaceFormInput>();
+  const categorySlug = watch("category");
   const kind = categories.find((c) => c.slug === categorySlug)?.kind;
+  const limits = itemLimitsForKind(kind);
   const showMenu = kind === "food" || !kind || menu.length > 0;
   const showActivities = kind !== "food" || activities.length > 0;
 
@@ -573,6 +595,20 @@ function ItemsStep({
           <h3 id="menu-title" className="font-semibold">
             منو
           </h3>
+          <MenuLinkFields
+            urlField={register("menu_url")}
+            urlError={errors.menu_url?.message}
+            qrPicker={
+              <ImagePicker
+                label="QR کد منو"
+                aspect="square"
+                file={menuQr}
+                onChange={setMenuQr}
+                hint="تصویر QR منوی آنلاین"
+              />
+            }
+          />
+          <LimitHeading title="آیتم‌های شاخص منو" count={menu.length} limit={limits.menu} />
           <DraftList
             items={menu.map((m) => ({
               key: m.key,
@@ -583,10 +619,14 @@ function ItemsStep({
             }))}
             onRemove={(key) => setMenu(menu.filter((m) => m.key !== key))}
           />
-          <MenuItemForm
-            defaultSection={categorySlug === "cafe" ? "hot_drink" : "main"}
-            onSubmit={(v) => setMenu([...menu, { key: newKey(), ...v }])}
-          />
+          {menu.length < limits.menu ? (
+            <MenuItemForm
+              defaultSection={categorySlug === "cafe" ? "hot_drink" : "main"}
+              onSubmit={(v) => setMenu([...menu, { key: newKey(), ...v }])}
+            />
+          ) : (
+            <LimitReached limit={limits.menu} what="آیتم منو" />
+          )}
         </section>
       )}
       {showActivities && (
@@ -603,7 +643,16 @@ function ItemsStep({
             }))}
             onRemove={(key) => setActivities(activities.filter((a) => a.key !== key))}
           />
-          <ActivityForm onSubmit={(v) => setActivities([...activities, { key: newKey(), ...v }])} />
+          {limits.activities != null && (
+            <LimitHeading count={activities.length} limit={limits.activities} />
+          )}
+          {limits.activities == null || activities.length < limits.activities ? (
+            <ActivityForm
+              onSubmit={(v) => setActivities([...activities, { key: newKey(), ...v }])}
+            />
+          ) : (
+            <LimitReached limit={limits.activities} what="محصول" />
+          )}
         </section>
       )}
     </div>
@@ -660,6 +709,7 @@ function ReviewStep({
   logo,
   cover,
   galleryCount,
+  menuQr,
   menu,
   activities,
   onEdit,
@@ -667,6 +717,7 @@ function ReviewStep({
   logo: File | null;
   cover: File | null;
   galleryCount: number;
+  menuQr: File | null;
   menu: MenuDraft[];
   activities: ActivityDraft[];
   onEdit: (step: number) => void;
@@ -708,7 +759,10 @@ function ReviewStep({
     {
       step: 6,
       title: "منو و فعالیت‌ها",
-      lines: [`${toFaDigits(menu.length)} آیتم منو · ${toFaDigits(activities.length)} فعالیت`],
+      lines: [
+        `${v.menu_url ? "لینک منو ✓" : "بدون لینک منو"} · ${menuQr ? "QR منو ✓" : "بدون QR"}`,
+        `${toFaDigits(menu.length)} آیتم منو · ${toFaDigits(activities.length)} فعالیت/محصول`,
+      ],
     },
   ];
   return (
