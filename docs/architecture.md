@@ -36,8 +36,9 @@ Browser ──► Next.js (BFF) ──► Django REST API ──► MongoDB
 
 - **Next.js 16 App Router** with Cache Components. RTL (`dir="rtl"`, `lang="fa"`), Vazirmatn via
   `next/font`, shadcn/ui initialised with `rtl: true` (logical `ms-/me-/ps-/pe-` classes).
-- **Design tokens** live only in `src/app/globals.css` (`:root` / `.dark`): Persian turquoise
-  primary, saffron accent, warm paper background, soft shadows (`shadow-soft`, `shadow-lift`).
+- **Design tokens** live only in `src/app/globals.css` (`:root` / `.dark`): violet-blue primary
+  and a sunrise-orange → magenta → violet → blue brand gradient (from the Jaajoo logo), saffron
+  accent, warm paper background, soft shadows (`shadow-soft`, `shadow-lift`).
 - **Auth (BFF pattern)**: `/api/auth/{login,register,logout,session}` route handlers talk to Django
   and store tokens in httpOnly cookies. Client code calls `/api/backend/<path>`, a same-origin proxy
   that attaches the access token, refreshes it when needed and streams responses (SSE-ready).

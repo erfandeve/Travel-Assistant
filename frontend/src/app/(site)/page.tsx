@@ -267,7 +267,7 @@ async function PopularSearches() {
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm shadow-soft transition-colors hover:border-primary/50"
             >
               {l.category_name} در {l.city_name}
-              <span className="text-xs text-muted-foreground">({toFaDigits(l.count)})</span>
+              <span className="text-xs text-muted-foreground">({toFaDigits(l.total)})</span>
             </Link>
           </li>
         ))}

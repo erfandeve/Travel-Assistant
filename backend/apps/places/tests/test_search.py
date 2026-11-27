@@ -114,9 +114,10 @@ def test_landing_pages_count_parents_and_skip_samples(make_place, taxonomy, geo)
 
     res = APIClient().get("/api/v1/seo/landing-pages/")
     assert res.status_code == 200
-    pairs = {(r["city"], r["category"]): r["count"] for r in res.json()}
+    pairs = {(r["city"], r["category"]): (r["count"], r["total"]) for r in res.json()}
     assert pairs == {
-        ("tehran", "fast-food"): 2,
-        ("tehran", "restaurant"): 2,
-        ("gorgan", "entertainment"): 1,
+        ("tehran", "fast-food"): (2, 2),
+        ("tehran", "restaurant"): (2, 2),
+        ("gorgan", "entertainment"): (1, 1),
+        ("tehran", "entertainment"): (0, 1),  # sample only: linkable, not indexable
     }

@@ -1,171 +1,312 @@
-# جاجو (Jaajoo) — دستیار هوشمند سفر و کشف مکان‌ها
+<div align="center">
 
-> بهتر کشف کن، هوشمندتر سفر کن.
+<img src="frontend/public/brand/jaajoo-logo.png" alt="Jaajoo logo" width="140" />
 
-یک دستیار گفتگومحور فارسی (شبیه ChatGPT) برای برنامه‌ریزی سفر و پیدا کردن رستوران، کافه، مراکز تفریحی و… در شهرهای ایران. پیشنهادها **فقط** از مکان‌های ثبت‌شده در دیتابیس خودمان می‌آیند.
+# Jaajoo (جاجو) — AI Travel & Place-Discovery Assistant
 
-> نام برند در `APP_NAME` (بک‌اند)، `NEXT_PUBLIC_APP_NAME` و `NEXT_PUBLIC_APP_NAME_EN` (فرانت‌اند) تنظیم می‌شود. تصاویر برند در `frontend/src/assets/brand/` و تصویر اشتراک‌گذاری در `frontend/src/app/opengraph-image.jpg` است.
+**Find your next place.** A Persian (RTL), ChatGPT-style assistant that recommends cafés,
+restaurants, escape rooms, hotels and attractions across Iranian cities and builds day-by-day
+trip plans within your budget, using **only real, verified places from its own database**.
 
-## امکانات
+[![CI](https://github.com/erfandeve/Travel-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/erfandeve/Travel-Assistant/actions/workflows/ci.yml)
+![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=000)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=fff)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=fff)
+![Django](https://img.shields.io/badge/Django-6.1-092E20?logo=django)
+![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?logo=mongodb&logoColor=fff)
+![OpenAI](https://img.shields.io/badge/OpenAI-Responses_API-412991?logo=openai)
 
-- **گفتگو با دستیار** (`/chat`): پاسخ زنده با SSE، برنامه‌ی سفر روزبه‌روز با بودجه‌ی محاسبه‌شده در سرور، کارت‌های تصویری مکان‌ها، منو، توقف/تولید دوباره، تاریخچه با جستجو/سنجاق/تغییر نام
-- **صفحات عمومی و سئو**: صفحه‌ی اصلی، `/city/[slug]` با فیلتر دسته‌بندی، `/places/[slug]` با JSON-LD و Open Graph، `sitemap.xml` و `robots.txt`
-- **صاحبان کسب‌وکار**: ویزارد ۸ مرحله‌ای `/business/register`، داشبورد و ویرایشگر کامل
-- **پنل مدیریت** `/admin`: آمار و هزینه، صف تأیید، مکان‌ها، کاربران، دسته‌ها و شهرها، بررسی گفتگوها، تنظیمات مدل و پرامپت نسخه‌دار
-- **کاربران**: ذخیره‌ی مکان‌ها و برنامه‌های سفر (`/saved`)، تنظیمات پروفایل و تغییر رمز (`/profile`)
+[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) ·
+[Getting started](#getting-started) · [Deployment](#deployment) · [فارسی](docs/README.fa.md)
 
-## ساختار مخزن
+</div>
 
-```
-backend/    Django 6.1 + DRF + django-mongodb-backend (فقط MongoDB)
-frontend/   Next.js 16 (App Router) + TypeScript + Tailwind 4 + shadcn/ui (راست‌چین)
-docs/       مستندات معماری و تصمیم‌ها
-docker-compose.yml
-```
+---
 
-## پیش‌نیازها
+## Why this project
 
-- Python 3.13+ و Node.js 22+
-- MongoDB 8 (محلی یا از طریق Docker)
-- یا فقط Docker و Docker Compose
+General-purpose chatbots invent places, prices and opening hours. Jaajoo is built the other way
+around: businesses register their venues, admins verify them, and the AI may **only** recommend
+what exists in the database. Every place, menu item and price in an answer is re-validated on the
+server before it reaches the user, and trip budgets are recomputed server-side instead of trusting
+the model's arithmetic.
 
-## راه‌اندازی با Docker
+> The UI and content are Persian (right-to-left). The code, docs and commit history are in English.
 
-```bash
-cp backend/.env.example backend/.env      # مقادیر را پر کنید (OPENAI_API_KEY و DJANGO_SECRET_KEY)
-cp .env.example .env                      # اختیاری
-docker compose --profile dev up --build
-```
+## Features
 
-| سرویس | آدرس |
+**For travellers**
+- 💬 **Conversational assistant** (`/chat`) with live token streaming (SSE), Persian tool-progress
+  updates ("searching cafés in Tehran…"), stop / retry / regenerate, and searchable, pinnable
+  conversation history.
+- 🗺️ **Rich answer blocks**: image cards for places (rating, cost per person, open-now, signature
+  dish), menus, and **day-by-day itineraries** with a timeline and a budget summary computed on the
+  server.
+- 🔖 Save places and whole itineraries, and open any place in a side sheet without leaving the chat.
+
+**For business owners**
+- 🧭 An **8-step onboarding wizard** (account → details → map location → contact → opening hours →
+  photos → menu/products → review) with a local draft, client-side image checks and Persian
+  validation.
+- 📋 A dashboard to edit everything later. Menus take an **online-menu link or QR code first**, then
+  up to **7 signature items**; shops get up to **10 featured products**; entertainment and lodging
+  venues have no item limit. Limits are enforced on both client and server.
+
+**For admins** (`/admin`)
+- 📊 Usage and **AI cost dashboard**, moderation queue (approve / reject / suspend with notes),
+  places, users and roles, categories and tags, provinces and cities, a contact-message inbox.
+- 🧠 Conversation review with validation issues flagged, runtime model settings, and a
+  **versioned system prompt** that can be rolled back.
+
+**SEO & content**
+- 🔎 Programmatic landing pages for every **city × category** with content, such as
+  `/city/tehran/cafe` ("کافه در تهران") or `/city/tehran/escape-room`. Each has breadcrumbs,
+  `ItemList` + `FAQPage` JSON-LD with answers generated from real data, related-category links,
+  and pagination.
+- 🏷️ Place pages with `LocalBusiness`-style JSON-LD and Open Graph images; About, FAQ, Contact,
+  Terms and Privacy pages; a dynamic `sitemap.xml` and `robots.txt`. Sample data is `noindex` and
+  kept out of the sitemap, so thin pages never get indexed.
+
+## Screenshots
+
+| Home | City |
 | --- | --- |
-| فرانت‌اند | http://localhost:3000 |
-| API و مستندات Swagger | http://localhost:8000/api/docs/ |
-| پنل مدیریت | http://localhost:3000/admin (فقط نقش «مدیر») |
-| Django admin (پشتیبان) | http://localhost:8000/django-admin/ |
-| mongo-express (فقط پروفایل dev) | http://localhost:8081 |
+| ![Home page](docs/screenshots/home.webp) | ![City page](docs/screenshots/city.webp) |
+| **"Restaurants in Tehran" landing page** | **Place page** |
+| ![Landing page](docs/screenshots/landing.webp) | ![Place page](docs/screenshots/place.webp) |
+| **Business onboarding wizard** | **Sign in** |
+| ![Business wizard](docs/screenshots/business.webp) | ![Login](docs/screenshots/login.webp) |
 
-ساخت مدیر سایت و داده‌ی اولیه (حساب ساخته‌شده با `createsuperuser` نقش «مدیر» دارد و به `/admin` دسترسی پیدا می‌کند):
+<p align="center"><img src="docs/screenshots/mobile.webp" alt="Mobile home page" width="260" /></p>
 
-```bash
-docker compose exec backend python manage.py createsuperuser
-docker compose exec backend python manage.py seed
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | **Next.js 16** (App Router, Cache Components, Partial Prerendering, `proxy.ts`), **React 19**, **TypeScript** (strict) |
+| UI | **Tailwind CSS 4** design tokens, **shadcn/ui** (Radix) in RTL mode, Vazirmatn font, lucide icons, light/dark themes |
+| Forms & data | React Hook Form + **Zod 4**, **TanStack Query 5**, Leaflet maps (OpenStreetMap) |
+| Backend | **Django 6.1**, **Django REST Framework**, drf-spectacular (OpenAPI / Swagger) |
+| Database | **MongoDB 8** through the official `django-mongodb-backend` (ORM, migrations, admin), `2dsphere` geo index, weighted text index |
+| Auth | JWT (simplejwt) with rotating refresh tokens and custom revocation, stored in **httpOnly cookies** behind a Next.js BFF |
+| AI | **OpenAI Responses API**: tool calling, strict JSON-schema structured output, streaming, `store=false` |
+| Media | Pillow pipeline (verify → EXIF-rotate → downscale → WebP + thumbnails), local or S3-compatible storage |
+| Quality | pytest (173 tests), Vitest, Ruff, Black, ESLint, Prettier, GitHub Actions CI |
+| Infra | Docker Compose (Mongo, backend, frontend, mongo-express), Vercel-ready frontend |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser] -->|pages, RSC| N[Next.js 16<br/>BFF + SSR/PPR]
+    B -->|/api/backend/*<br/>same-origin, SSE| N
+    N -->|JWT from httpOnly cookie| D[Django REST API]
+    D --> M[(MongoDB)]
+    D -->|tools, structured output| O[OpenAI Responses API]
+    O -.->|function calls| D
 ```
 
-دستورهای پرکاربرد:
+### One chat turn
 
-```bash
-docker compose logs -f backend          # لاگ بک‌اند
-docker compose exec backend pytest      # اجرای تست‌ها (با INSTALL_DEV=true بسازید)
-docker compose down                     # توقف (داده‌ها در volumeها می‌مانند)
-docker compose down -v                  # توقف و پاک کردن کامل دیتابیس و فایل‌ها
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant N as Next.js proxy
+    participant D as Django orchestrator
+    participant O as OpenAI
+    participant DB as MongoDB
+    U->>N: POST /api/backend/chat/stream
+    N->>D: forward (access token attached, refreshed if needed)
+    D->>O: instructions + history + tools (stream)
+    loop up to N tool rounds
+        O-->>D: function call (search_places, get_menu, …)
+        D->>DB: query approved places only
+        D-->>O: function output
+    end
+    O-->>D: streamed JSON {text, blocks, suggestions}
+    D->>D: validate IDs, hydrate prices from DB,<br/>recompute itinerary budget
+    D-->>U: SSE: meta · status · delta · block · done
 ```
 
-## راه‌اندازی محلی (بدون Docker)
+### Engineering highlights
 
-**بک‌اند**
+- **Grounded AI, not prompt-only guardrails.** The model returns IDs inside a strict JSON schema
+  and never sends names, photos or prices itself. The server checks that every `place_id` exists
+  and is approved and that menu items belong to that place. It then fills in real prices,
+  recomputes itinerary totals and the per-category budget split, and stores any inconsistency for
+  admin review.
+- **Streaming that feels instant.** The answer text is the first field of the structured output.
+  A small incremental JSON decoder streams it to the user while the richer blocks are still being
+  generated. Under ASGI, the synchronous turn runs in a worker thread bridged to an async
+  generator, with heartbeats so proxies don't time out.
+- **Tokens never touch JavaScript.** A backend-for-frontend layer in Next.js keeps JWTs in
+  httpOnly cookies and proxies `/api/backend/*` (including SSE). It refreshes access tokens
+  transparently, and a short grace window keeps parallel refreshes from logging users out.
+  Password changes invalidate every outstanding refresh token.
+- **MongoDB with the Django ORM.** It runs on the official backend with `ObjectId` primary keys.
+  simplejwt's blacklist assumes integer keys, so token revocation is replaced with a custom
+  model. Geo and weighted text indexes are created in migrations.
+- **Fair ranking.** `rank_score` blends the admin score, a **Bayesian-smoothed** user rating (so
+  one 5★ review can't beat fifty 4.6★ ones) and a featured flag. The weights are editable at
+  runtime.
+- **Cost and abuse controls.** Per-user throttles, a daily message cap, one active stream per
+  user, caps on output tokens, total tokens per request and tool rounds, a honeypot and rate
+  limit on the contact form, and a per-model pricing table for the admin cost dashboard.
+- **RTL done properly.** Logical spacing utilities everywhere, with physical sides only for
+  embedded LTR inputs such as prices and passwords. Persian digits, Toman formatting and Jalali
+  dates come from `Intl`.
+
+More detail: [docs/architecture.md](docs/architecture.md).
+
+## Project structure
+
+```
+backend/                 Django 6.1 + DRF (MongoDB only)
+  apps/accounts/         custom user (email / Iranian mobile / username), roles, JWT, revocation
+  apps/places/           provinces, cities, categories, tags, places, menus, reviews, search, ranking, SEO data
+  apps/chat/             AI orchestrator, tools, schemas, hydration & budget validation, SSE
+  apps/core/             site settings, image pipeline, storage, contact messages, Persian errors
+frontend/                Next.js 16 + TypeScript
+  src/app/               routes: (site), (chat), (auth), admin, api/ (BFF)
+  src/components/        chat, blocks, business wizard/editor, admin, SEO, UI kit
+  src/lib/               API clients, server-side cached fetchers, formatting, SEO helpers
+docs/                    architecture notes, Persian README, screenshots
+docker-compose.yml       mongo + backend + frontend (+ mongo-express in the dev profile)
+```
+
+## Getting started
+
+### Prerequisites
+
+- **Docker + Docker Compose**, *or* Python 3.13+, Node.js 22+ and MongoDB 8
+- An OpenAI API key (only needed for the chat; every other page works without it)
+
+### With Docker
 
 ```bash
+cp backend/.env.example backend/.env       # set DJANGO_SECRET_KEY and OPENAI_API_KEY
+docker compose --profile dev up --build
+docker compose exec backend python manage.py create_admin --username admin
+docker compose exec backend python manage.py seed   # provinces, cities, categories, sample places
+```
+
+| Service | URL |
+| --- | --- |
+| Website | http://localhost:3000 |
+| Admin panel | http://localhost:3000/admin |
+| API docs (Swagger) | http://localhost:8000/api/docs/ |
+| Django admin (fallback) | http://localhost:8000/django-admin/ |
+| mongo-express (dev profile) | http://localhost:8081 |
+
+### Without Docker
+
+```bash
+# Backend
 cd backend
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
 python manage.py migrate
-python manage.py createsuperuser
-python manage.py seed            # ۳۱ استان، شهرها، دسته‌ها، تگ‌ها و مکان‌های نمونه
+python manage.py create_admin --username admin
+python manage.py seed
 python manage.py runserver 8000
-```
 
-**فرانت‌اند**
-
-```bash
+# Frontend (second terminal)
 cd frontend
 cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-> **نکته‌ی مهم دسترسی:** API شرکت OpenAI درخواست‌هایی را که از IPهای ایران ارسال شوند رد می‌کند. سرور بک‌اند باید خارج از ایران میزبانی شود، یا `OPENAI_BASE_URL` به یک gateway معتبر اشاره کند.
+The `seed` command creates all 31 provinces, their main cities, a category tree and tags, plus 36
+clearly labelled **sample places** in Tehran and Gorgan with generated artwork. Sample places are
+`noindex` and stay out of the sitemap. Use `seed --no-samples` for a clean production database.
 
-## داده‌ی اولیه (seed)
+> **Note:** OpenAI rejects requests from Iranian IP addresses. Host the backend outside Iran, or
+> point `OPENAI_BASE_URL` to a compatible gateway.
 
-| دستور | کار |
-| --- | --- |
-| `python manage.py seed` | ۳۱ استان و شهرهای اصلی، دسته‌بندی‌ها، تگ‌ها و مکان‌های نمونه‌ی گرگان (۱۷) و تهران (۱۹) |
-| `python manage.py seed --no-samples` | فقط داده‌های پایه، بدون مکان نمونه |
-| `python manage.py seed --reset-samples` | حذف و ساخت دوباره‌ی مکان‌های نمونه |
+## Configuration
 
-مکان‌های نمونه با `is_sample=True` علامت خورده‌اند و در متن توضیحشان «داده‌ی نمونه» آمده است. نام کسب‌وکارها، منوها، قیمت‌ها و شماره‌تلفن‌ها ساختگی‌اند و تصاویرشان با Pillow به‌صورت گرافیکی ساخته می‌شوند. پارک‌ها و موزه‌ها نام واقعی دارند، ولی ساعت و قیمتشان فقط برای نمایش است.
+All configuration is read from environment variables. Full annotated lists are in
+[`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example).
 
-## متغیرهای محیطی
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | backend | Django basics |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | backend | Database connection (works with MongoDB Atlas) |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL` | backend | The frontend's public origin |
+| `PUBLIC_BACKEND_URL` | backend | Public URL used to build media links |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | backend | AI provider (server-side only, never exposed) |
+| `CHAT_DAILY_MESSAGE_LIMIT`, `THROTTLE_*` | backend | Abuse and cost limits |
+| `NEXT_PUBLIC_SITE_URL` | frontend | Canonical URLs, sitemap, Open Graph |
+| `BACKEND_INTERNAL_URL` | frontend | Where the Next.js server reaches Django |
+| `NEXT_PUBLIC_MEDIA_ORIGIN` | frontend | Origin of uploaded images (for `next/image`) |
+| `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_NAME_EN` | frontend | Brand name (defaults: جاجو / Jaajoo) |
+| `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM`, `NEXT_PUBLIC_TELEGRAM` | frontend | Optional public contact channels |
 
-### بک‌اند (`backend/.env`)
+## Deployment
 
-| متغیر | توضیح |
-| --- | --- |
-| `APP_NAME` | نام محصول |
-| `DJANGO_SECRET_KEY` / `DJANGO_DEBUG` / `DJANGO_ALLOWED_HOSTS` | تنظیمات پایه‌ی جنگو |
-| `MONGODB_URI` / `MONGODB_DB_NAME` | اتصال MongoDB |
-| `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` | طول عمر توکن‌ها |
-| `JWT_REFRESH_REUSE_GRACE_SECONDS` | مهلت استفاده‌ی هم‌زمان از refresh token چرخیده‌شده |
-| `PUBLIC_BACKEND_URL` | آدرس عمومی بک‌اند برای ساخت لینک تصاویر |
-| `STORAGE_BACKEND` | `local` یا `s3` |
-| `SERVE_MEDIA` | سرو فایل‌های آپلودی توسط خود جنگو |
-| `THROTTLE_AUTH` / `THROTTLE_CHAT` | محدودیت تعداد درخواست |
-| `OPENAI_API_KEY` | کلید OpenAI — **فقط سمت سرور**، هرگز commit نشود |
-| `OPENAI_BASE_URL` | اختیاری؛ برای عبور از gateway یا پروکسی |
-| `OPENAI_MODEL` / `OPENAI_SUMMARY_MODEL` | مدل پاسخ‌گویی (پیش‌فرض `gpt-6.1-sol`) و مدل خلاصه‌سازی (پیش‌فرض `gpt-6-luna`) |
-| `OPENAI_REASONING_EFFORT` / `OPENAI_TEMPERATURE` | سطح استدلال (پیش‌فرض `low`)؛ temperature فقط وقتی مقدار داشته باشد ارسال می‌شود |
-| `OPENAI_MAX_OUTPUT_TOKENS` / `OPENAI_MAX_TOKENS_PER_REQUEST` / `OPENAI_MAX_TOOL_ROUNDS` | سقف توکن هر فراخوانی، سقف کل توکن هر درخواست و سقف دور ابزارها |
-| `OPENAI_PRICING` | قیمت هر میلیون توکن برای محاسبه‌ی هزینه در پنل ادمین |
-| `CHAT_HISTORY_MESSAGES` / `CHAT_MAX_MESSAGE_CHARS` / `CHAT_DAILY_MESSAGE_LIMIT` | حافظه‌ی گفتگو، حداکثر طول پیام و سقف پیام روزانه‌ی هر کاربر |
+### Frontend on Vercel
 
-### فرانت‌اند (`frontend/.env.local`)
+1. Import the repository in Vercel and set **Root Directory** to `frontend`. Vercel detects
+   Next.js automatically; no `vercel.json` is needed.
+2. Add the environment variables:
 
-| متغیر | توضیح |
-| --- | --- |
-| `NEXT_PUBLIC_APP_NAME` | نام محصول |
-| `NEXT_PUBLIC_SITE_URL` | آدرس عمومی سایت |
-| `NEXT_PUBLIC_MEDIA_ORIGIN` | origin تصاویر بک‌اند (برای `next/image`) |
-| `BACKEND_INTERNAL_URL` | آدرس جنگو از دید سرور Next.js |
+   | Variable | Example |
+   | --- | --- |
+   | `NEXT_PUBLIC_SITE_URL` | `https://jaajoo.vercel.app` (or your custom domain) |
+   | `BACKEND_INTERNAL_URL` | `https://api.your-domain.com` |
+   | `NEXT_PUBLIC_MEDIA_ORIGIN` | `https://api.your-domain.com` |
+   | `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_NAME_EN` | `جاجو` / `Jaajoo` |
 
-## کیفیت کد و تست
+3. Deploy. The chat proxy route sets `maxDuration = 300` so long streamed answers aren't cut off.
+   Auth cookies are `Secure` in production, which Vercel's HTTPS handles.
+
+The frontend builds and renders without a reachable backend: public pages fall back to empty
+data. Sign-in, chat and live listings need the API.
+
+### Backend
+
+Any container host works (Railway, Render, Fly.io or a VPS) with the provided
+[`backend/Dockerfile`](backend/Dockerfile) and a MongoDB instance (for example MongoDB Atlas).
+For production:
+
+- Set `DJANGO_DEBUG=false` and a strong `DJANGO_SECRET_KEY`. Add the Vercel domain to
+  `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_URL`, and the API domain to
+  `DJANGO_ALLOWED_HOSTS`.
+- Run `python manage.py migrate`, `create_admin` and `seed --no-samples` once.
+- Turn off response buffering for `/api/v1/chat/stream/` in your reverse proxy
+  (`proxy_buffering off` in nginx) so answers stream live.
+- With several workers, configure a shared cache such as Redis for throttling. For large uploads,
+  use `STORAGE_BACKEND=s3` with a CDN.
+
+## Testing & quality
 
 ```bash
-# بک‌اند
+# Backend: lint, format check, 173 tests (needs a running MongoDB)
 cd backend && ruff check . && black --check . && pytest
 
-# فرانت‌اند
-cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test
+# Frontend: lint, types, formatting, unit tests, production build
+cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
 ```
 
-## نکات استقرار (production)
+GitHub Actions runs both pipelines on every push and pull request, with a MongoDB service
+container for the backend tests ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-- `DJANGO_DEBUG=false`، یک `DJANGO_SECRET_KEY` قوی، `DJANGO_ALLOWED_HOSTS`، `CORS_ALLOWED_ORIGINS` و `CSRF_TRUSTED_ORIGINS` را تنظیم کنید. کوکی‌های احراز هویت در production فقط روی HTTPS ارسال می‌شوند.
-- فرانت‌اند و بک‌اند را پشت یک reverse proxy با HTTPS قرار دهید و **بافر پاسخ را برای `/api/backend/chat/stream` خاموش کنید** (هدر `X-Accel-Buffering: no` ارسال می‌شود؛ در nginx `proxy_buffering off`) تا پاسخ‌ها زنده برسند.
-- محدودیت درخواست (throttle) از cache استفاده می‌کند؛ با چند worker یا چند سرور، یک cache مشترک (مثل Redis) در `CACHES` تنظیم کنید.
-- برای فایل‌های آپلودی در مقیاس بالا `STORAGE_BACKEND=s3` (سازگار با S3 مثل MinIO یا آروان) و یک CDN جلوی آن بگذارید.
-- کاشی‌های نقشه از OpenStreetMap می‌آیند؛ برای ترافیک بالا سرویس نقشه‌ی تجاری یا tile server اختصاصی در نظر بگیرید.
-- مکان‌های نمونه `noindex` هستند و در sitemap نمی‌آیند؛ پیش از راه‌اندازی عمومی با `seed --reset-samples` و سپس حذف آن‌ها از پنل، یا `seed --no-samples` روی دیتابیس تازه شروع کنید.
+## Roadmap
 
-## رفع اشکال
+- [ ] OTP sign-in by SMS (the provider interface and endpoints already exist)
+- [ ] Photo uploads and moderation for visitor reviews
+- [ ] Map view with clustering on city pages
+- [ ] More cities, and an English UI
 
-| مشکل | راه‌حل |
-| --- | --- |
-| گفتگو خطای «سرویس هوش مصنوعی در دسترس نیست» می‌دهد | `OPENAI_API_KEY` را بررسی کنید؛ وضعیت کلید در `/admin/settings` دیده می‌شود. IP سرور نباید از ایران باشد (یا `OPENAI_BASE_URL` تنظیم شود). |
-| پاسخ‌ها یکجا و آخر کار می‌رسند | بافر reverse proxy را برای مسیر استریم خاموش کنید. |
-| تصاویر نمایش داده نمی‌شوند | `PUBLIC_BACKEND_URL` (بک‌اند) و `NEXT_PUBLIC_MEDIA_ORIGIN` (فرانت‌اند) باید آدرسی باشند که مرورگر به آن دسترسی دارد. |
-| صفحه‌ی چت در تب پنهان روی skeleton می‌ماند | رفتار عادی React 19 در تب‌های پنهان است؛ با نمایش تب درست می‌شود. |
-| بعد از چند ویرایش، `next dev` صفحه را hydrate نمی‌کند | سرور dev را دوباره اجرا کنید. |
+## Author
 
-## وضعیت فازها
+Built by **[@erfandeve](https://github.com/erfandeve)**. Feedback and suggestions are welcome:
+open an issue.
 
-- [x] فاز ۱ — زیرساخت، اتصال MongoDB، Next.js راست‌چین، احراز هویت JWT با نقش‌ها
-- [x] فاز ۲ — لایه‌ی داده، CRUD، آپلود تصویر، seed، رتبه‌بندی
-- [x] فاز ۳ — هسته‌ی هوش مصنوعی و SSE
-- [x] فاز ۴ — رابط چت
-- [x] فاز ۵ — صاحب کسب‌وکار
-- [x] فاز ۶ — پنل ادمین
-- [x] فاز ۷ — پرداخت نهایی: صفحات عمومی و سئو، ذخیره‌شده‌ها، پروفایل، حالت‌های خطا، مستندات
+## License
 
-جزئیات معماری: [docs/architecture.md](docs/architecture.md)
+No open-source license has been chosen yet; all rights reserved by the author. Please get in touch
+before reusing the code.

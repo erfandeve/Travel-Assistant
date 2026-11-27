@@ -95,7 +95,10 @@ export interface LandingPage {
   city_name: string;
   category: string;
   category_name: string;
+  /** Real (non-sample) approved places — decides indexing and the sitemap. */
   count: number;
+  /** All approved places, samples included — decides what the UI links to. */
+  total: number;
 }
 
 /** City × category pairs with real places — drives «کافه در تهران»-style pages and the sitemap. */

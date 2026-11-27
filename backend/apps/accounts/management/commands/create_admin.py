@@ -1,7 +1,7 @@
 """Create (or update) a site admin that can sign in with a username.
 
-    python manage.py create_admin --username erfandc            # prompts for the password
-    ADMIN_PASSWORD=... python manage.py create_admin --username erfandc --no-input
+    python manage.py create_admin --username siteadmin            # prompts for the password
+    ADMIN_PASSWORD=... python manage.py create_admin --username siteadmin --no-input
 
 The password is never accepted as a command-line argument (it would land in shell history).
 """

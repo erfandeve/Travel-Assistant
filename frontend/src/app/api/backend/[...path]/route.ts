@@ -96,3 +96,7 @@ export const POST = handle;
 export const PUT = handle;
 export const PATCH = handle;
 export const DELETE = handle;
+
+// Chat answers stream through this proxy and can run for a minute or more (tool calls +
+// itinerary generation); give serverless hosts (e.g. Vercel) room before they cut the stream.
+export const maxDuration = 300;

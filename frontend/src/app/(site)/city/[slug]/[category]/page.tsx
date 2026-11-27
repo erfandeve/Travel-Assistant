@@ -94,7 +94,7 @@ async function LandingContent({ params, searchParams }: { params: Params; search
     getLandingPages(),
   ]);
   const inCity = new Map(
-    landings.filter((l) => l.city === city.slug).map((l) => [l.category, l.count]),
+    landings.filter((l) => l.city === city.slug).map((l) => [l.category, l.total]),
   );
   const parent = categories.find((c) => c.slug === category.parent || c.id === category.parent);
   const children = categories.filter(

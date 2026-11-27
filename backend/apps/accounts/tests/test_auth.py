@@ -215,6 +215,6 @@ class TestUsernameLogin:
         assert parse_identifier("09121234567")[0] == "phone"
         assert parse_identifier("۰۹۱۲۱۲۳۴۵۶۷")[0] == "phone"
         assert parse_identifier("a@b.com")[0] == "email"
-        assert parse_identifier("erfandc") == ("username", "erfandc")
+        assert parse_identifier("siteadmin") == ("username", "siteadmin")
         with pytest.raises(ValidationError):
             parse_identifier("1abc")

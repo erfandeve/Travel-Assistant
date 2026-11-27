@@ -461,10 +461,11 @@ class SavedItemViewSet(
 
 
 class LandingPagesView(APIView):
-    """City × category pairs that have real (approved, non-sample) places — for SEO pages & sitemap.
+    """City × category pairs that have approved places — for «کافه در تهران» pages & sitemap.
 
     A place counts for its own category and for its parent, so both «کافه» and «صبحانه‌سرا»
-    landing pages exist when there is content behind them.
+    pages exist when there is content behind them. `count` covers real places only (what may be
+    indexed / put in the sitemap); `total` also includes sample places (what the UI may link to).
     """
 
     permission_classes = [AllowAny]
@@ -472,20 +473,22 @@ class LandingPagesView(APIView):
     def get(self, request):
         categories = {c.pk: c for c in Category.objects.all()}
         cities = {c.pk: c for c in City.objects.all()}
-        counts: dict[tuple, int] = {}
+        counts: dict[tuple, list[int]] = {}
         rows = (
             Place.objects.approved()
-            .filter(is_sample=False)
-            .values("city", "category")
+            .values("city", "category", "is_sample")
             .annotate(n=Count("pk"))
-            .values_list("city", "category", "n")
+            .values_list("city", "category", "is_sample", "n")
         )
-        for city_id, category_id, n in rows:
+        for city_id, category_id, is_sample, n in rows:
             category = categories.get(category_id)
             seen = set()
             while category is not None and category.pk not in seen:
                 seen.add(category.pk)
-                counts[(city_id, category.pk)] = counts.get((city_id, category.pk), 0) + n
+                bucket = counts.setdefault((city_id, category.pk), [0, 0])
+                bucket[1] += n
+                if not is_sample:
+                    bucket[0] += n
                 category = categories.get(category.parent_id)
         data = [
             {
@@ -493,10 +496,11 @@ class LandingPagesView(APIView):
                 "city_name": cities[city_id].name,
                 "category": categories[category_id].slug,
                 "category_name": categories[category_id].name,
-                "count": n,
+                "count": real,
+                "total": total,
             }
-            for (city_id, category_id), n in counts.items()
+            for (city_id, category_id), (real, total) in counts.items()
             if city_id in cities
         ]
-        data.sort(key=lambda r: -r["count"])
+        data.sort(key=lambda r: (-r["count"], -r["total"]))
         return Response(data)

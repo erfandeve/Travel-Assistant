@@ -31,11 +31,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     // «کافه در تهران», «اتاق فرار در تهران»… — only combinations that have real places.
-    ...landings.map((l) => ({
-      url: `${siteBase}${landingPath(l.city, l.category)}`,
-      changeFrequency: "daily" as const,
-      priority: 0.9,
-    })),
+    ...landings
+      .filter((l) => l.count > 0)
+      .map((l) => ({
+        url: `${siteBase}${landingPath(l.city, l.category)}`,
+        changeFrequency: "daily" as const,
+        priority: 0.9,
+      })),
     ...places.map((p) => ({
       url: `${siteBase}/places/${encodeURIComponent(p.slug)}`,
       changeFrequency: "weekly" as const,
