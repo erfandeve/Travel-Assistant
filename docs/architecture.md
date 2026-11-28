@@ -1,253 +1,284 @@
-# Architecture & key decisions
+# Architektur & zentrale Entscheidungen
 
-## Overview
+## Überblick
 
 ```
 Browser ──► Next.js (BFF) ──► Django REST API ──► MongoDB
-             │  httpOnly JWT cookies          └──► OpenAI (server-side only)
-             └─ /api/backend/* proxy (incl. SSE streaming)
+             │  httpOnly-JWT-Cookies          └──► OpenAI (nur serverseitig)
+             └─ /api/backend/*-Proxy (inkl. SSE-Streaming)
 ```
 
 ## Backend
 
-- **Django 6.1 + `django-mongodb-backend` 6.1** — MongoDB is the only database. The ORM,
-  auth, admin and migrations work normally. Every model uses `ObjectIdAutoField`; contrib apps
-  (`admin`, `auth`, `contenttypes`) use the AppConfigs in `config/mongo_apps.py`, and their
-  migrations are regenerated into `mongo_migrations/` (see `MIGRATION_MODULES`).
-- **Custom user** (`apps.accounts.User`): login by email *or* Iranian mobile (normalised to
-  `09xxxxxxxxx`, Persian digits accepted). Both fields are unique but nullable — the backend
-  builds partial unique indexes, so many phone-only users can exist.
-- **Roles**: `user`, `business_owner`, `admin`. Admin role implies `is_staff` so the Django admin
-  fallback works. Self-registration can only pick `user` or `business_owner`.
-- **JWT** (`djangorestframework-simplejwt`): short-lived access + rotating refresh tokens.
-  simplejwt's `token_blacklist` app hardcodes integer PKs (incompatible with MongoDB), so revocation
-  is implemented with `accounts.RevokedToken`. A refresh token revoked by *rotation* is accepted
-  for `JWT_REFRESH_REUSE_GRACE_SECONDS` to avoid logging users out on parallel refreshes; a token
-  revoked by *logout* is never accepted again. Role/name claims are refreshed from the DB on every
-  refresh; they are UI hints only — permissions always re-read the user.
-- **Errors**: `apps.core.exceptions.persian_exception_handler` returns
-  `{"detail", "code", "errors"}` with Persian messages everywhere.
-- **Storage**: `apps.core.storage.get_default_storage_class` builds the default storage from
-  `STORAGE_BACKEND` (`local` now; `s3` hook ready for django-storages).
-- **OTP**: `apps.accounts.otp.OTPProvider` interface + disabled provider; endpoints exist and
-  return 501 until a provider is configured.
+- **Django 6.1 + `django-mongodb-backend` 6.1**: MongoDB ist die einzige Datenbank. ORM,
+  Authentifizierung, Admin und Migrationen funktionieren wie gewohnt. Alle Modelle nutzen
+  `ObjectIdAutoField`. Die Contrib-Apps (`admin`, `auth`, `contenttypes`) verwenden die AppConfigs in
+  `config/mongo_apps.py`, ihre Migrationen liegen neu generiert in `mongo_migrations/` (siehe
+  `MIGRATION_MODULES`).
+- **Eigenes User-Modell** (`apps.accounts.User`): Login per E-Mail, iranischer Mobilnummer
+  (normalisiert auf `09xxxxxxxxx`, persische Ziffern werden akzeptiert) oder, für Mitarbeiter, per
+  Benutzername. Alle Felder sind eindeutig, aber optional; partielle Unique-Indizes erlauben viele
+  Nutzer ohne Telefonnummer.
+- **Rollen**: `user`, `business_owner`, `admin`. Die Admin-Rolle impliziert `is_staff`, damit der
+  Django-Admin als Fallback funktioniert. Bei der Selbstregistrierung sind nur `user` und
+  `business_owner` wählbar.
+- **JWT** (`djangorestframework-simplejwt`): kurzlebige Access-Tokens und rotierende
+  Refresh-Tokens. Die `token_blacklist`-App von simplejwt setzt Integer-Primärschlüssel voraus
+  (inkompatibel mit MongoDB), daher erfolgt die Sperrung über `accounts.RevokedToken`. Ein durch
+  *Rotation* gesperrtes Refresh-Token wird noch `JWT_REFRESH_REUSE_GRACE_SECONDS` lang akzeptiert,
+  damit parallele Refreshes niemanden abmelden; ein durch *Logout* gesperrtes Token nie wieder.
+  Rollen- und Namens-Claims werden bei jedem Refresh aus der Datenbank gelesen. Sie dienen nur als
+  UI-Hinweis, Berechtigungen prüfen immer den aktuellen Nutzer.
+- **Fehler**: `apps.core.exceptions.persian_exception_handler` liefert einheitlich
+  `{"detail", "code", "errors"}` mit persischen Meldungen.
+- **Speicher**: `apps.core.storage.get_default_storage_class` wählt den Storage über
+  `STORAGE_BACKEND` (`local` oder S3-kompatibel über django-storages).
+- **OTP**: Schnittstelle `apps.accounts.otp.OTPProvider` mit deaktiviertem Standard-Provider. Die
+  Endpunkte existieren und liefern 501, bis ein Provider konfiguriert ist.
 
 ## Frontend
 
-- **Next.js 16 App Router** with Cache Components. RTL (`dir="rtl"`, `lang="fa"`), Vazirmatn via
-  `next/font`, shadcn/ui initialised with `rtl: true` (logical `ms-/me-/ps-/pe-` classes).
-- **Design tokens** live only in `src/app/globals.css` (`:root` / `.dark`): violet-blue primary
-  and a sunrise-orange → magenta → violet → blue brand gradient (from the Jaajoo logo), saffron
-  accent, warm paper background, soft shadows (`shadow-soft`, `shadow-lift`).
-- **Auth (BFF pattern)**: `/api/auth/{login,register,logout,session}` route handlers talk to Django
-  and store tokens in httpOnly cookies. Client code calls `/api/backend/<path>`, a same-origin proxy
-  that attaches the access token, refreshes it when needed and streams responses (SSE-ready).
-  JavaScript never sees a token.
-- **Route gating**: `src/proxy.ts` (Next 16's replacement for middleware) redirects guests and
-  wrong roles for UX; Django enforces real authorization.
-- **Locale helpers**: `src/lib/format.ts` — Persian digits, Toman formatting, Jalali dates via
-  `Intl` (`fa-IR-u-ca-persian`, Asia/Tehran).
+- **Next.js 16 App Router** mit Cache Components und Partial Prerendering. RTL (`dir="rtl"`,
+  `lang="fa"`), Schrift Vazirmatn über `next/font`, shadcn/ui mit `rtl: true` (logische Klassen wie
+  `ms-/me-/ps-/pe-`).
+- **Design-Tokens** liegen ausschließlich in `src/app/globals.css` (`:root` / `.dark`):
+  violettblaue Primärfarbe und ein Markenverlauf von Sonnenaufgang-Orange über Magenta und Violett
+  zu Blau (aus dem Jaajoo-Logo), Safran als Akzent, warmer Papierhintergrund, weiche Schatten.
+- **Authentifizierung (BFF-Muster)**: Die Route-Handler `/api/auth/{login,register,logout,session}`
+  sprechen mit Django und speichern die Tokens in httpOnly-Cookies. Client-Code ruft
+  `/api/backend/<pfad>` auf, einen Proxy auf derselben Origin, der das Access-Token anhängt, es bei
+  Bedarf erneuert und Antworten streamt (SSE). JavaScript sieht nie ein Token.
+- **Routen-Schutz**: `src/proxy.ts` (der Nachfolger der Middleware in Next 16) leitet Gäste und
+  falsche Rollen für die UX um; die eigentliche Autorisierung erzwingt Django.
+- **Lokalisierung**: `src/lib/format.ts` – persische Ziffern, Toman-Formatierung und
+  Jalali-Datumsangaben über `Intl` (`fa-IR-u-ca-persian`, Zeitzone Asia/Tehran).
 
-## Data layer (phase 2)
+## Datenschicht (Phase 2)
 
-### Models (`apps/places`)
+### Modelle (`apps/places`)
 
-| Model | Notes |
+| Modell | Hinweise |
 | --- | --- |
-| `Province`, `City` | 31 provinces + main cities seeded; English slugs, Persian names, city coordinates |
-| `Category` | Hierarchical (`parent`), `kind` (food / entertainment / nature / culture / shopping / lodging) drives budget splitting later |
-| `Tag` | `cuisine` / `feature` / `vibe`; places store tag **slugs** in an `ArrayField` (indexed) |
-| `Place` | Core entity. `status` (pending/approved/rejected/suspended) — only `approved` is public/AI-visible. Denormalised `rank_score` for DB-side sorting |
-| `PlaceImage`, `MenuItem`, `Activity` | Children of a place; images get WebP thumbnails |
-| `Review` | One per user/place; updates `user_rating_avg/count` and `rank_score` via signals |
-| `SavedItem` | A user's saved place, or a frozen itinerary block from a chat answer |
-| `core.SiteSettings` | Singleton: ranking weights (editable by admins) |
+| `Province`, `City` | 31 Provinzen und die wichtigsten Städte als Seed; englische Slugs, persische Namen, Koordinaten |
+| `Category` | Hierarchisch (`parent`); `kind` (food / entertainment / nature / culture / shopping / lodging) steuert Budgetaufteilung und Eintragslimits |
+| `Tag` | `cuisine` / `feature` / `vibe` / `product`; Orte speichern Tag-**Slugs** in einem indizierten `ArrayField` |
+| `Place` | Kernobjekt. `status` (pending / approved / rejected / suspended); nur `approved` ist öffentlich und für die KI sichtbar. Denormalisierter `rank_score` für Sortierung in der Datenbank. Optional `menu_url` und `menu_qr` für die vollständige Speisekarte |
+| `PlaceImage`, `MenuItem`, `Activity` | Kindobjekte eines Ortes; Bilder erhalten WebP-Thumbnails |
+| `Review` | Eine Bewertung pro Nutzer und Ort; aktualisiert `user_rating_avg/count` und `rank_score` über Signals |
+| `SavedItem` | Gespeicherter Ort oder eingefrorener Reiseplan aus einer Chat-Antwort |
+| `core.SiteSettings` | Singleton: Ranking-Gewichte und KI-Einstellungen (von Admins änderbar) |
+| `core.ContactMessage` | Nachrichten aus dem Kontaktformular, im Admin-Panel lesbar |
 
-MongoDB-specific indexes live in `places/migrations/0002_geo_and_text_indexes.py`:
-a `2dsphere` index on the GeoJSON `location` (mirrored from lat/lng on save — avoids requiring
-GDAL/GEOS for `django.contrib.gis`) and weighted `$text` indexes (`default_language: none`, since
-MongoDB has no Persian stemmer).
+MongoDB-spezifische Indizes entstehen in `places/migrations/0002_geo_and_text_indexes.py`: ein
+`2dsphere`-Index auf der GeoJSON-`location` (beim Speichern aus lat/lng gespiegelt, damit kein
+GDAL/GEOS für `django.contrib.gis` nötig ist) und gewichtete `$text`-Indizes
+(`default_language: none`, da MongoDB keinen persischen Stemmer hat).
+
+### Eintragslimits
+
+Menüs erlauben maximal 7 Signature-Gerichte (die vollständige Karte wird über Link oder QR-Code
+eingebunden), Geschäfte maximal 10 hervorgehobene Produkte. Freizeit- und Unterkunftsangebote haben
+kein Limit. Die Grenzen stehen in den Settings (`MENU_ITEMS_LIMIT`, `SHOP_ITEMS_LIMIT`), werden über
+`Place.item_limits()` an das Frontend geliefert und serverseitig beim Anlegen erzwungen.
 
 ### Ranking (`apps/places/ranking.py`)
 
 ```
 score = (w_admin·admin/10 + w_user·user_norm + w_featured·featured) / (w_admin + w_user + w_featured)
-user_norm = (bayesian_avg − 1) / 4,  bayesian_avg = (m·C + avg·n) / (C + n)
+user_norm = (bayes_avg − 1) / 4,  bayes_avg = (m·C + avg·n) / (C + n)
 ```
 
-Defaults 0.6 / 0.3 / 0.1 with prior `m=3.5`, `C=5` (all in `SiteSettings`). Bayesian smoothing
-keeps a single 5★ review from outranking many 4.6★ ones. `rank_score` is recomputed on save, on
-review changes, and for every place when the weights change.
+Standardwerte 0,6 / 0,3 / 0,1 mit Prior `m=3,5`, `C=5` (alles in `SiteSettings`). Die
+Bayes-Glättung verhindert, dass eine einzelne 5★-Bewertung fünfzig 4,6★-Bewertungen schlägt.
+`rank_score` wird beim Speichern, bei Bewertungsänderungen und für alle Orte bei geänderten
+Gewichten neu berechnet.
 
-### Search (`apps/places/search.py`)
+### Suche (`apps/places/search.py`)
 
-`PlaceFilters` + `search_places()` — shared by the REST API and (phase 3) the AI tools. City /
-province / category / tag accept slugs **or** Persian names (Arabic ی/ک normalised). Category
-filters include descendants. Free-text `q` combines the Mongo text index, name substring and tag
-names. `open_at` filtering runs in Python on a bounded candidate set (hours are JSON).
+`PlaceFilters` und `search_places()` werden von der REST-API und den KI-Tools gemeinsam genutzt.
+Stadt, Provinz, Kategorie und Tag akzeptieren Slugs **oder** persische Namen (arabisches ی/ک wird
+normalisiert). Kategoriefilter schließen Unterkategorien ein. Die Freitextsuche `q` kombiniert den
+Mongo-Textindex, Teilstring-Suche im Namen und Tag-Namen. Der Filter `open_at` läuft in Python auf
+einer begrenzten Kandidatenmenge (Öffnungszeiten sind JSON).
 
-### Images (`apps/core/images.py`)
+### Bilder (`apps/core/images.py`)
 
-Every upload is verified with Pillow, EXIF-rotated, downscaled to ≤1920px and re-encoded to WebP
-(strips metadata, neutralises malformed files). `ThumbnailMixin` regenerates thumbnails when the
-source changes and old files are removed on replace/delete.
+Jeder Upload wird mit Pillow geprüft, nach EXIF gedreht, auf maximal 1920 px verkleinert und als
+WebP neu kodiert (entfernt Metadaten, entschärft fehlerhafte Dateien). `ThumbnailMixin` erzeugt
+Thumbnails neu, wenn sich die Quelle ändert; alte Dateien werden beim Ersetzen oder Löschen entfernt.
 
-### API map (`/api/v1/`)
+### API-Übersicht (`/api/v1/`)
 
-| Endpoint | Access |
+| Endpunkt | Zugriff |
 | --- | --- |
-| `provinces/`, `cities/?province=&has_places=1`, `categories/`, `tags/` | read: public · write: admin |
-| `places/?city=&category=&tags=&max_cost=&open_now=&q=&ordering=` | public (approved only) |
-| `places/{slug}/`, `…/menu/`, `…/activities/`, `…/reviews/` | public · reviews POST: logged-in |
-| `manage/places/` (+ `images/`, `menu-items/`, `activities/`) | business owner (own places) · admin (all) |
-| `manage/places/{id}/approve|reject|suspend|feature|score/` | admin |
-| `admin/users/`, `admin/settings/` | admin |
-| `saved/` | owner of the saved items |
+| `provinces/`, `cities/?province=&has_places=1`, `categories/`, `tags/` | lesen: öffentlich · schreiben: Admin |
+| `places/?city=&category=&tags=&max_cost=&open_now=&q=&ordering=` | öffentlich (nur freigegebene Orte) |
+| `places/{slug}/`, `…/menu/`, `…/activities/`, `…/reviews/` | öffentlich · Bewertung schreiben: angemeldet |
+| `seo/landing-pages/` | öffentlich: Stadt × Kategorie-Paare mit Inhalt (für Landingpages und Sitemap) |
+| `manage/places/` (+ `images/`, `menu-items/`, `activities/`) | Geschäftsinhaber (eigene Orte) · Admin (alle) |
+| `manage/places/{id}/approve|reject|suspend|feature|score/` | Admin |
+| `contact/` | öffentlich (Rate-Limit + Honeypot) |
+| `admin/users/`, `admin/settings/`, `admin/contact-messages/` | Admin |
+| `saved/` | Eigentümer der gespeicherten Einträge |
 
-## AI core (phase 3, `apps/chat`)
+## KI-Kern (Phase 3, `apps/chat`)
 
-### Model choice
-Defaults (all overridable via env and, at runtime, by admins in `SiteSettings`):
+### Modellwahl
 
-| Purpose | Model | Why |
+Standardwerte (per Umgebungsvariable und zur Laufzeit von Admins in `SiteSettings` überschreibbar):
+
+| Zweck | Modell | Begründung |
 | --- | --- | --- |
-| Chat answers | `gpt-6.1-sol`, `reasoning.effort=low` | OpenAI's balanced model; ~5× cheaper than the flagship `gpt-6-astra`, fast enough for chat |
-| Conversation summaries | `gpt-6-luna` | Cheapest model; summaries are simple |
+| Chat-Antworten | `gpt-6.1-sol`, `reasoning.effort=low` | Ausgewogenes Modell; etwa 5× günstiger als das Flaggschiff `gpt-6-astra` und schnell genug für Chat |
+| Gesprächszusammenfassungen | `gpt-6-luna` | Günstigstes Modell; Zusammenfassungen sind einfach |
 
-Measured on the seed data: a "burgers in Tehran" answer ≈ 16 s / $0.017; a full 3-day Gorgan
-itinerary (14 tool calls) ≈ 54 s / $0.058. `temperature` is only sent when configured; if a model
-rejects it, the gateway retries without it automatically.
+Gemessen auf den Seed-Daten: eine Antwort „Burger in Teheran“ ≈ 16 s / 0,017 $; ein kompletter
+3-Tage-Reiseplan für Gorgan (14 Tool-Aufrufe) ≈ 54 s / 0,058 $. `temperature` wird nur gesendet,
+wenn sie konfiguriert ist; lehnt ein Modell sie ab, wiederholt das Gateway die Anfrage automatisch
+ohne.
 
-### Flow of one turn (`ai/orchestrator.py`)
+### Ablauf einer Chat-Runde (`ai/orchestrator.py`)
 
 ```
-user msg ─► instructions (versioned prompt + live context) + history (summary + last N)
-          ─► Responses API (stream, tools, strict json_schema reply, store=false)
-               ├─ function calls ─► tools (DB, approved places only) ─► function_call_output ─┐
+Nachricht ─► Instruktionen (versionierter Prompt + Live-Kontext) + Verlauf (Zusammenfassung + letzte N)
+          ─► Responses API (Stream, Tools, strikte json_schema-Antwort, store=false)
+               ├─ Function Calls ─► Tools (DB, nur freigegebene Orte) ─► function_call_output ─┐
                │                                                                              │
-               └─ final JSON {text, blocks, suggestions, intent} ◄────── up to N rounds ─────┘
-          ─► server validation & hydration (hydrate.py) ─► SSE block events ─► persist
+               └─ finales JSON {text, blocks, suggestions, intent} ◄────── bis zu N Runden ───┘
+          ─► serverseitige Validierung & Anreicherung (hydrate.py) ─► SSE-Block-Events ─► Speichern
 ```
 
 * **Tools** (`ai/tools.py`): `search_places`, `get_place_details`, `get_menu`, `get_activities`,
-  `list_cities_with_data`. Strict schemas with live enums for category/tag slugs.
-* **Structured output** (`ai/schemas.py`): `AssistantReply` (Pydantic → strict JSON schema).
-  The model only references IDs; it never sends names, photos or prices to the user.
-* **Re-validation** (`ai/hydrate.py`): every `place_id` must exist and be approved; menu items and
-  activities must belong to that place; all prices come from the DB; itinerary totals, per-category
-  spend, targets (budget split) and remaining budget are recomputed server-side (`ai/budget.py`);
-  over-budget plans get a warning notice; places likely closed at the scheduled time get a warning.
-  Every inconsistency is stored in `Message.validation_issues` for admin review.
-* **Streaming text**: the reply's `text` field comes first in the schema; `ai/json_stream.py`
-  decodes it incrementally from the JSON deltas, so users read the answer while blocks generate.
-* **Limits**: per-user throttle (`THROTTLE_CHAT`), daily message cap, one active stream per user,
-  `max_output_tokens` per call, total token cap per request, tool-round cap (last round forces an
-  answer with `tool_choice=none`), message length cap.
-* **Memory**: last `CHAT_HISTORY_MESSAGES` messages verbatim (assistant messages include a compact
-  digest of shown places with their IDs so follow-ups like "show me the second one's menu" work) +
-  a rolling summary written by the summary model once older messages fall out of the window.
-* **Privacy**: `store=false` (reasoning state is carried with `reasoning.encrypted_content`); the
-  API key lives only in backend env; HTTP client loggers are silenced.
+  `list_cities_with_data`. Strikte Schemas mit Live-Enums für Kategorie- und Tag-Slugs.
+* **Strukturierte Ausgabe** (`ai/schemas.py`): `AssistantReply` (Pydantic → striktes JSON-Schema).
+  Das Modell referenziert nur IDs und sendet nie Namen, Fotos oder Preise an den Nutzer.
+* **Nachvalidierung** (`ai/hydrate.py`): Jede `place_id` muss existieren und freigegeben sein;
+  Menüpunkte und Aktivitäten müssen zu diesem Ort gehören; alle Preise kommen aus der Datenbank.
+  Summen von Reiseplänen, Ausgaben pro Kategorie, Zielwerte (Budgetaufteilung) und Restbudget werden
+  serverseitig neu berechnet (`ai/budget.py`). Pläne über dem Budget erhalten einen Warnhinweis,
+  ebenso Orte, die zur geplanten Zeit vermutlich geschlossen sind. Jede Unstimmigkeit wird in
+  `Message.validation_issues` für die Admin-Prüfung gespeichert.
+* **Text-Streaming**: Das Feld `text` steht im Schema an erster Stelle; `ai/json_stream.py`
+  dekodiert es inkrementell aus den JSON-Deltas, sodass Nutzer die Antwort lesen, während die Blöcke
+  noch entstehen.
+* **Limits**: Throttling pro Nutzer (`THROTTLE_CHAT`), Tageslimit für Nachrichten, ein aktiver
+  Stream pro Nutzer, `max_output_tokens` pro Aufruf, Gesamt-Token-Limit pro Anfrage, Limit für
+  Tool-Runden (die letzte Runde erzwingt mit `tool_choice=none` eine Antwort) und maximale
+  Nachrichtenlänge.
+* **Gedächtnis**: die letzten `CHAT_HISTORY_MESSAGES` Nachrichten wörtlich (Assistenten-Nachrichten
+  enthalten eine kompakte Übersicht der gezeigten Orte samt IDs, damit Rückfragen wie „zeig mir das
+  Menü vom zweiten“ funktionieren) plus eine fortlaufende Zusammenfassung älterer Nachrichten.
+* **Datenschutz**: `store=false` (der Reasoning-Zustand wird über `reasoning.encrypted_content`
+  weitergereicht); der API-Schlüssel liegt nur in der Backend-Umgebung; HTTP-Client-Logger sind
+  stummgeschaltet.
 
-### SSE protocol — `POST /api/v1/chat/stream/`
+### SSE-Protokoll: `POST /api/v1/chat/stream/`
 
-Body: `{content, conversation_id?}` or `{conversation_id, regenerate_message_id}`.
+Body: `{content, conversation_id?}` oder `{conversation_id, regenerate_message_id}`.
 
-| Event | Data |
+| Event | Daten |
 | --- | --- |
 | `meta` | `{conversation_id, title, user_message_id, assistant_message_id}` |
-| `status` | `{stage: "tool" \| "thinking", tool?, label}` — Persian progress text |
-| `delta` | `{text}` — append to the answer |
-| `block` | `{index, block}` — hydrated UI block (`place_list`, `place_detail`, `menu`, `itinerary`, `notice`) |
+| `status` | `{stage: "tool" \| "thinking", tool?, label}`: Fortschrittstext auf Persisch |
+| `delta` | `{text}`: an die Antwort anhängen |
+| `block` | `{index, block}`: angereicherter UI-Block (`place_list`, `place_detail`, `menu`, `itinerary`, `notice`) |
 | `suggestions` | `{items: string[]}` |
 | `done` | `{status: "complete" \| "stopped", message_id, usage?}` |
-| `error` | `{code, message, retry_after?}` — `message` is user-facing Persian |
+| `error` | `{code, message, retry_after?}`: `message` ist für Nutzer bestimmt (Persisch) |
 
-Pre-stream failures return JSON with an HTTP status: 400 validation, 401, 404 foreign
-conversation, 409 another stream running, 429 throttled/daily cap, 503 AI not configured.
-Closing the connection (stop button) aborts the upstream OpenAI stream and saves the partial
-answer as `stopped`. Under ASGI the turn runs in a worker thread bridged to an async generator
-(Django would otherwise buffer a sync stream); 15 s heartbeats keep proxies from timing out.
+Fehler vor Beginn des Streams liefern JSON mit HTTP-Status: 400 Validierung, 401, 404 fremde
+Unterhaltung, 409 anderer Stream läuft, 429 Throttling/Tageslimit, 503 KI nicht konfiguriert. Wird
+die Verbindung geschlossen (Stopp-Button), bricht der Upstream-Stream zu OpenAI ab und die
+Teilantwort wird als `stopped` gespeichert. Unter ASGI läuft die Runde in einem Worker-Thread, der
+über einen asynchronen Generator angebunden ist (Django würde einen synchronen Stream sonst
+puffern); Heartbeats alle 15 s verhindern Proxy-Timeouts.
 
-Other endpoints: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` search, pinned first),
-`GET /api/v1/chat/suggestions/` (starter prompts based on cities with data).
+Weitere Endpunkte: `GET/PATCH/DELETE /api/v1/chat/conversations/` (`?q=` Suche, angeheftete
+zuerst), `GET /api/v1/chat/suggestions/` (Startvorschläge auf Basis der Städte mit Daten).
 
-## Chat UI (phase 4, `frontend/src/components/chat`)
+## Chat-Oberfläche (Phase 4, `frontend/src/components/chat`)
 
-* **Route**: `app/(chat)/chat/[[...id]]` serves both `/chat` and `/chat/<id>`. The server
-  component awaits `params` and passes `routeId` to `<ChatView>`; no client component depends on
-  runtime URL hooks for the fallback param.
-* **State**: `ChatProvider` (in the `(chat)` layout, so it survives navigations) is a reducer-based
-  state machine: optimistic user message → streaming assistant message updated by SSE events
-  (`meta` swaps temp ids for server ids, `status` shows Persian tool progress, `delta` appends text,
-  `block`/`suggestions` attach UI). When the first message creates a conversation the URL becomes
-  `/chat/<id>` via `history.replaceState` (officially integrated with the Next router) so the
-  stream is never interrupted. Messages loaded from history are never "live": an unfinished one is
-  shown as interrupted, and the backend marks answers stuck in `streaming` for >10 min as
-  `error/interrupted`.
-* **Stop / retry / regenerate**: stop aborts the fetch (backend saves partial text as `stopped`);
-  retry regenerates server-saved failures or resends pre-stream failures; only the last answer
-  can be regenerated.
-* **Scrolling**: `useStickToBottom` keeps the view pinned only while the user is at the bottom
-  (ResizeObserver + wheel/touch intent), with a "jump to latest" button otherwise.
-* **Blocks** (`components/blocks`): `place_list` image cards (rank, featured/sample badges, rating,
-  cost/person, open-now, signature dish, menu/details/map/save actions), `place_detail`, `menu`,
-  `itinerary` (day tabs, RTL timeline, sticky budget summary with split targets, save/share/print)
-  and `notice`. Clicking any place opens `PlaceSheetProvider`'s side panel — the user never leaves
-  the chat.
-* **Sidebar**: grouped by Tehran-local date (pinned / today / yesterday / 7 / 30 days / older),
-  debounced search, inline rename, pin, delete with confirmation; a Sheet on mobile.
-* **Testing note**: React 19 reveals streamed Suspense content on the next animation frame. In a
-  *hidden* browser tab (e.g. automated preview panes) `requestAnimationFrame` doesn't fire, so the
-  chat can look stuck on its skeleton until the tab is shown — this is not an app bug.
+* **Route**: `app/(chat)/chat/[[...id]]` bedient `/chat` und `/chat/<id>`. Die Server-Komponente
+  wartet auf `params` und übergibt `routeId` an `<ChatView>`.
+* **Zustand**: `ChatProvider` (im `(chat)`-Layout, überlebt also Navigationen) ist eine
+  Reducer-basierte Zustandsmaschine: optimistische Nutzernachricht → streamende Antwort, die von
+  SSE-Events aktualisiert wird (`meta` ersetzt temporäre IDs, `status` zeigt den Tool-Fortschritt,
+  `delta` hängt Text an, `block`/`suggestions` ergänzen die UI). Erzeugt die erste Nachricht eine
+  Unterhaltung, wird die URL per `history.replaceState` (offiziell in den Next-Router integriert) zu
+  `/chat/<id>`, ohne den Stream zu unterbrechen. Antworten, die länger als 10 Minuten im Zustand
+  `streaming` hängen, markiert das Backend als `error/interrupted`.
+* **Stoppen / Wiederholen / Neu generieren**: Stoppen bricht den Fetch ab (das Backend speichert den
+  Teiltext als `stopped`); nur die letzte Antwort kann neu generiert werden.
+* **Scrollen**: `useStickToBottom` hält die Ansicht nur unten fest, solange der Nutzer unten ist
+  (ResizeObserver + Wheel/Touch-Absicht), sonst erscheint ein Button „zur neuesten Nachricht“.
+* **Blöcke** (`components/blocks`): `place_list`-Bildkarten (Rang, Badges für hervorgehoben/Beispiel,
+  Bewertung, Kosten pro Person, jetzt geöffnet, Signature-Gericht, Aktionen für Menü, Details,
+  Karte, Speichern), `place_detail`, `menu`, `itinerary` (Tages-Tabs, RTL-Zeitleiste, Budgetübersicht
+  mit Zielwerten, Speichern/Teilen/Drucken) und `notice`. Ein Klick auf einen Ort öffnet ein
+  Seitenpanel; der Nutzer verlässt den Chat nie.
+* **Sidebar**: gruppiert nach Teheraner Datum (angeheftet / heute / gestern / 7 / 30 Tage / älter),
+  Suche mit Debounce, Umbenennen inline, Anheften, Löschen mit Bestätigung; auf Mobilgeräten als
+  Sheet.
+* **Hinweis zum Testen**: React 19 blendet gestreamte Suspense-Inhalte im nächsten Animation-Frame
+  ein. In einem *verborgenen* Browser-Tab feuert `requestAnimationFrame` nicht, daher kann der Chat
+  bis zum Anzeigen des Tabs auf dem Skeleton stehen bleiben. Das ist kein Fehler der Anwendung.
 
-## Business owners (phase 5)
+## Geschäftsinhaber (Phase 5)
 
-* **Wizard** `/business/register` (8 steps: account, basics, location, contact, hours, photos,
-  menu/activities, review). One react-hook-form + Zod schema (`components/business/schema.ts`);
-  "next" validates only the current step's fields. Text fields and menu/activity drafts persist in
-  `localStorage` (photos can't be persisted — the UI says so). The wizard renders client-only so the
-  draft can be read with lazy state initialisers without hydration mismatches.
-* **Account step**: guests create a `business_owner` account inline; logged-in regular users are
-  upgraded via `POST /api/auth/become-business` (BFF route → `/auth/become-business/`, which returns
-  fresh tokens carrying the new role claim).
-* **Submit** creates the place as JSON (status `pending`), then uploads logo/cover, gallery, menu
-  items and activities with a visible progress bar. If something fails after the place exists, the
-  user is sent to the editor to finish instead of creating a duplicate.
-* **Map picker**: Leaflet + OpenStreetMap tiles (no API key), CSS pin, click/drag/geolocate,
-  centred on the selected city's coordinates.
-* **Dashboard** `/business/dashboard`: own places with status badge, rejection/suspension reason,
-  admin notes and stats (AI recommendations, rating, saves, reviews). **Editor**
-  `/business/places/[id]`: tabbed editing that reuses the wizard's field components; photos, menu
-  and activities save live; editing a rejected place resubmits it for review; delete with confirm.
+* **Assistent** `/business/register` (8 Schritte: Konto, Basisdaten, Standort, Kontakt,
+  Öffnungszeiten, Fotos, Menü/Aktivitäten, Prüfung). Ein react-hook-form- und Zod-Schema
+  (`components/business/schema.ts`); „Weiter“ validiert nur die Felder des aktuellen Schritts.
+  Textfelder sowie Menü- und Aktivitätsentwürfe bleiben in `localStorage` erhalten (Fotos nicht,
+  worauf die UI hinweist).
+* **Menüschritt**: Zuerst wird nach einem Link oder QR-Code der Online-Speisekarte gefragt, danach
+  folgen bis zu 7 Signature-Gerichte mit Zähler. Bei Geschäften gilt die Obergrenze von 10 Produkten.
+* **Konto-Schritt**: Gäste legen direkt ein `business_owner`-Konto an; angemeldete normale Nutzer
+  werden über `POST /api/auth/become-business` hochgestuft (liefert frische Tokens mit neuer Rolle).
+* **Absenden** legt den Ort als JSON an (Status `pending`) und lädt danach Logo, Cover, QR-Code,
+  Galerie, Menüpunkte und Aktivitäten mit sichtbarem Fortschrittsbalken hoch. Schlägt danach etwas
+  fehl, landet der Nutzer im Editor, statt ein Duplikat anzulegen.
+* **Kartenauswahl**: Leaflet mit OpenStreetMap-Kacheln (kein API-Schlüssel), Klicken, Ziehen und
+  Geolokalisierung, zentriert auf die gewählte Stadt.
+* **Dashboard** `/business/dashboard`: eigene Orte mit Status, Ablehnungs-/Sperrgrund,
+  Admin-Notizen und Statistiken. **Editor** `/business/places/[id]`: Bearbeitung in Tabs mit den
+  Feldkomponenten des Assistenten; Fotos, Menü und Aktivitäten speichern sofort; ein abgelehnter Ort
+  wird nach Bearbeitung erneut zur Prüfung eingereicht.
 
-## Admin panel (phase 6, `/admin`, admin role only)
+## Admin-Panel (Phase 6, `/admin`, nur Admin-Rolle)
 
-| Page | What it does |
+| Seite | Funktion |
 | --- | --- |
-| `/admin` | Stat tiles (pending, active places, users, messages, tokens, estimated cost, failed answers) and per-day bar charts (messages, tokens, cost) aggregated in MongoDB by Tehran date (`GET /admin/stats/?days=`) |
-| `/admin/queue` | Pending places, oldest last; one-click approve, reject with a required reason |
-| `/admin/places`, `/new`, `/[id]` | Filterable table (search, status, city, category); admin create (approved, ownerless); full editor reused from the business dashboard plus a moderation panel (approve/reject/suspend, featured, admin-score slider, note to owner) |
-| `/admin/users` | Search/filter, change role, deactivate (not yourself) |
-| `/admin/taxonomy`, `/admin/geo` | Category tree, tags, provinces and cities CRUD. Deleting rows that places depend on returns a Persian 400; in-use tag slugs can't be deleted or renamed (places store slugs) |
-| `/admin/conversations` | Read-only review with tool calls, server validation issues, intent, tokens, cost and latency per answer; filter to conversations with errors |
-| `/admin/settings` | Ranking weights (recomputes all rank scores), AI model/limits overrides showing effective values and whether the API key is configured, versioned system prompt editor (append-only history, activate any version, revert to the bundled default) |
+| `/admin` | Kennzahlen (ausstehend, aktive Orte, Nutzer, Nachrichten, Tokens, geschätzte Kosten, fehlgeschlagene Antworten) und Tagesdiagramme, in MongoDB nach Teheraner Datum aggregiert |
+| `/admin/queue` | Ausstehende Orte; Freigabe mit einem Klick, Ablehnung mit Pflichtbegründung |
+| `/admin/places`, `/new`, `/[id]` | Filterbare Tabelle; Anlegen durch Admins; vollständiger Editor plus Moderationspanel (Freigabe/Ablehnung/Sperre, hervorgehoben, Admin-Score, Notiz an den Inhaber) |
+| `/admin/users` | Suche, Filter, Rollenwechsel, Deaktivierung (nicht des eigenen Kontos) |
+| `/admin/taxonomy`, `/admin/geo` | CRUD für Kategoriebaum, Tags, Provinzen und Städte; abhängige Einträge sind gegen Löschen geschützt |
+| `/admin/conversations` | Nur-Lese-Ansicht mit Tool-Aufrufen, Validierungsproblemen, Intent, Tokens, Kosten und Latenz pro Antwort |
+| `/admin/messages` | Posteingang des Kontaktformulars (gelesen/ungelesen, löschen) |
+| `/admin/settings` | Ranking-Gewichte, KI-Modell und Limits mit effektiven Werten, versionierter System-Prompt-Editor (unveränderliche Historie, beliebige Version aktivieren, Rückkehr zum Standard) |
 
-Charts follow single-series rules: one hue, no legend, recessive baseline, rounded data ends,
-per-bar hover/focus tooltip and a screen-reader table; RTL time runs right → left.
+Diagramme folgen Regeln für Einzelreihen: ein Farbton, keine Legende, Tooltip pro Balken bei Hover
+und Fokus sowie eine Tabelle für Screenreader; die Zeitachse läuft in RTL von rechts nach links.
 
-## Public pages & polish (phase 7)
+## Öffentliche Seiten & SEO (Phase 7 und folgende)
 
-* **SEO pages** are server components that read public data through `lib/server/public-api.ts`
-  (`"use cache"` + `cacheLife`/`cacheTag`, 6 s timeout and empty fallbacks so builds never depend
-  on the backend). `/places/[slug]` emits `generateMetadata` (title, description, canonical, OG
-  image), schema.org JSON-LD (`Restaurant` / `CafeOrCoffeeShop` / `LocalBusiness` with geo and
-  aggregate rating) and `noindex` for sample places; `/city/[slug]` filters by root category via the
-  URL. `sitemap.ts` lists cities and non-sample places; `robots.ts` hides private areas.
-* **PlaceCard** opens the in-chat side sheet when a `PlaceSheetProvider` is present and renders
-  real links otherwise (home, city and saved pages), so the same component serves both.
-* **Account**: `/saved` (places + expandable saved itineraries) and `/profile` (name, email, phone,
-  avatar, password). Changing the password sets `User.tokens_valid_after`, which invalidates every
-  older refresh token (other devices are signed out) while the BFF swaps in fresh cookies.
-* **Errors**: per-segment `error.tsx` for the site, chat and admin areas keep their layouts usable;
-  not-found pages for unknown cities/places (streamed not-found responses carry `noindex`).
+* **SEO-Seiten** sind Server-Komponenten, die öffentliche Daten über `lib/server/public-api.ts`
+  lesen (`"use cache"` mit `cacheLife`/`cacheTag`, 6 s Timeout und leere Fallbacks, damit der Build
+  nie vom Backend abhängt).
+* **Ortsseiten** `/places/[slug]`: `generateMetadata` (Titel, Beschreibung, Canonical, OG-Bild),
+  schema.org-JSON-LD (`Restaurant` / `CafeOrCoffeeShop` / `LocalBusiness` mit Geo-Daten und
+  Gesamtbewertung) und `noindex` für Beispielorte.
+* **Landingpages Stadt × Kategorie** `/city/[stadt]/[kategorie]` (z. B. „Café in Teheran“,
+  „Escape Room in Teheran“): Breadcrumbs, `ItemList`- und `FAQPage`-JSON-LD mit Antworten aus echten
+  Daten (beste Orte, Preisspanne, aktuell geöffnet), verwandte Kategorien und Paginierung. Die
+  Endpoint-Daten unterscheiden `count` (echte Orte, entscheidet über Indexierung und Sitemap) und
+  `total` (inklusive Beispielorte, entscheidet über interne Links).
+* **Statische Seiten**: Über uns, FAQ, Kontakt (Formular mit Admin-Posteingang), AGB und
+  Datenschutz; Organization-JSON-LD mit alternativen Schreibweisen der Marke.
+* `sitemap.ts` listet statische Seiten, Städte, Landingpages mit echten Orten und alle
+  Nicht-Beispielorte; `robots.ts` blendet private Bereiche aus.
+* **Konto**: `/saved` (Orte und gespeicherte Reisepläne) und `/profile` (Name, E-Mail, Telefon,
+  Avatar, Passwort). Eine Passwortänderung setzt `User.tokens_valid_after` und macht damit alle
+  älteren Refresh-Tokens ungültig (andere Geräte werden abgemeldet).
+* **Fehler**: eigene `error.tsx` pro Bereich (Website, Chat, Admin) und Not-found-Seiten für
+  unbekannte Städte und Orte (mit `noindex`).

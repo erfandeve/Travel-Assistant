@@ -1,12 +1,13 @@
 <div align="center">
 
-<img src="frontend/public/brand/jaajoo-logo.png" alt="Jaajoo logo" width="140" />
+<img src="frontend/public/brand/jaajoo-logo.png" alt="Jaajoo-Logo" width="140" />
 
-# Jaajoo (جاجو) — AI Travel & Place-Discovery Assistant
+# Jaajoo (جاجو): KI-Assistent für Reisen und Ortssuche
 
-**Find your next place.** A Persian (RTL), ChatGPT-style assistant that recommends cafés,
-restaurants, escape rooms, hotels and attractions across Iranian cities and builds day-by-day
-trip plans within your budget, using **only real, verified places from its own database**.
+**Find your next place.** Ein persischsprachiger (RTL) Chat-Assistent im Stil von ChatGPT. Er
+empfiehlt Cafés, Restaurants, Escape Rooms, Hotels und Sehenswürdigkeiten in iranischen Städten und
+erstellt Reisepläne Tag für Tag im Rahmen des eigenen Budgets, **ausschließlich auf Basis echter,
+geprüfter Orte aus der eigenen Datenbank**.
 
 [![CI](https://github.com/erfandeve/Travel-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/erfandeve/Travel-Assistant/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
@@ -17,189 +18,190 @@ trip plans within your budget, using **only real, verified places from its own d
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?logo=mongodb&logoColor=fff)
 ![OpenAI](https://img.shields.io/badge/OpenAI-Responses_API-412991?logo=openai)
 
-[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) ·
-[Getting started](#getting-started) · [Deployment](#deployment) · [فارسی](docs/README.fa.md)
+[Funktionen](#funktionen) · [Screenshots](#screenshots) · [Technologien](#technologien) ·
+[Architektur](#architektur) · [Installation](#installation) · [Deployment](#deployment)
 
 </div>
 
 ---
 
-## Why this project
+## Worum geht es?
 
-General-purpose chatbots invent places, prices and opening hours. Jaajoo is built the other way
-around: businesses register their venues, admins verify them, and the AI may **only** recommend
-what exists in the database. Every place, menu item and price in an answer is re-validated on the
-server before it reaches the user, and trip budgets are recomputed server-side instead of trusting
-the model's arithmetic.
+Allgemeine Chatbots erfinden Orte, Preise und Öffnungszeiten. Jaajoo geht den umgekehrten Weg:
+Unternehmen tragen ihre Orte selbst ein, Administratoren prüfen sie, und die KI darf **nur**
+empfehlen, was tatsächlich in der Datenbank existiert. Jeder Ort, jeder Menüpunkt und jeder Preis in
+einer Antwort wird vor der Auslieferung serverseitig validiert. Reisebudgets berechnet der Server
+neu, statt der Rechnung des Modells zu vertrauen.
 
-> The UI and content are Persian (right-to-left). The code, docs and commit history are in English.
+> Oberfläche und Inhalte sind auf Persisch (von rechts nach links). Code und Dokumentation sind
+> auf Deutsch bzw. Englisch.
 
-## Features
+## Funktionen
 
-**For travellers**
-- 💬 **Conversational assistant** (`/chat`) with live token streaming (SSE), Persian tool-progress
-  updates ("searching cafés in Tehran…"), stop / retry / regenerate, and searchable, pinnable
-  conversation history.
-- 🗺️ **Rich answer blocks**: image cards for places (rating, cost per person, open-now, signature
-  dish), menus, and **day-by-day itineraries** with a timeline and a budget summary computed on the
-  server.
-- 🔖 Save places and whole itineraries, and open any place in a side sheet without leaving the chat.
+**Für Reisende**
+- 💬 **Chat-Assistent** (`/chat`) mit Live-Streaming der Antwort (SSE), Fortschrittsanzeige der
+  Tool-Aufrufe („suche Cafés in Teheran …“), Stoppen, Wiederholen und Neu generieren sowie einem
+  durchsuchbaren Verlauf mit angehefteten Unterhaltungen.
+- 🗺️ **Interaktive Antwortblöcke**: Bildkarten für Orte (Bewertung, Kosten pro Person, jetzt
+  geöffnet, Signature-Gericht), Speisekarten und **Reisepläne Tag für Tag** mit Zeitleiste und
+  serverseitig berechneter Budgetübersicht.
+- 🔖 Orte und komplette Reisepläne speichern; jeder Ort öffnet sich in einem Seitenpanel, ohne den
+  Chat zu verlassen.
 
-**For business owners**
-- 🧭 An **8-step onboarding wizard** (account → details → map location → contact → opening hours →
-  photos → menu/products → review) with a local draft, client-side image checks and Persian
-  validation.
-- 📋 A dashboard to edit everything later. Menus take an **online-menu link or QR code first**, then
-  up to **7 signature items**; shops get up to **10 featured products**; entertainment and lodging
-  venues have no item limit. Limits are enforced on both client and server.
+**Für Geschäftsinhaber**
+- 🧭 **Registrierungsassistent in 8 Schritten** (Konto, Basisdaten, Standort auf der Karte,
+  Kontakt, Öffnungszeiten, Fotos, Menü/Produkte, Prüfung) mit lokalem Entwurf, Bildprüfung im
+  Browser und Validierung auf Persisch.
+- 📋 Dashboard zur späteren Bearbeitung. Für Speisekarten wird **zuerst ein Link oder QR-Code der
+  Online-Karte** abgefragt, danach folgen bis zu **7 Signature-Gerichte**. Geschäfte können bis zu
+  **10 Produkte** hervorheben, Freizeit- und Unterkunftsangebote haben kein Limit. Die Limits
+  gelten auf Client und Server.
 
-**For admins** (`/admin`)
-- 📊 Usage and **AI cost dashboard**, moderation queue (approve / reject / suspend with notes),
-  places, users and roles, categories and tags, provinces and cities, a contact-message inbox.
-- 🧠 Conversation review with validation issues flagged, runtime model settings, and a
-  **versioned system prompt** that can be rolled back.
+**Für Administratoren** (`/admin`)
+- 📊 Dashboard für Nutzung und **KI-Kosten**, Moderationswarteschlange (Freigabe, Ablehnung, Sperre
+  mit Notiz), Orte, Nutzer und Rollen, Kategorien und Tags, Provinzen und Städte sowie ein
+  Posteingang für das Kontaktformular.
+- 🧠 Prüfung von Unterhaltungen mit markierten Validierungsproblemen, Modelleinstellungen zur
+  Laufzeit und ein **versionierter System-Prompt** mit Rollback.
 
-**SEO & content**
-- 🔎 Programmatic landing pages for every **city × category** with content, such as
-  `/city/tehran/cafe` ("کافه در تهران") or `/city/tehran/escape-room`. Each has breadcrumbs,
-  `ItemList` + `FAQPage` JSON-LD with answers generated from real data, related-category links,
-  and pagination.
-- 🏷️ Place pages with `LocalBusiness`-style JSON-LD and Open Graph images; About, FAQ, Contact,
-  Terms and Privacy pages; a dynamic `sitemap.xml` and `robots.txt`. Sample data is `noindex` and
-  kept out of the sitemap, so thin pages never get indexed.
+**SEO & Inhalte**
+- 🔎 Automatisch erzeugte Landingpages für jede Kombination aus **Stadt × Kategorie**, z. B.
+  `/city/tehran/cafe` („Café in Teheran“) oder `/city/tehran/escape-room`. Jede Seite hat
+  Breadcrumbs, `ItemList`- und `FAQPage`-JSON-LD (die FAQ-Antworten stammen aus echten Daten),
+  Links zu verwandten Kategorien und eine Paginierung.
+- 🏷️ Ortsseiten mit schema.org-Daten (`Restaurant`, `CafeOrCoffeeShop`, `LocalBusiness`) und
+  Open-Graph-Bildern; Seiten „Über uns“, FAQ, Kontakt, AGB und Datenschutz; dynamische
+  `sitemap.xml` und `robots.txt`. Beispieldaten sind `noindex` und fehlen in der Sitemap.
 
 ## Screenshots
 
-| Home | City |
+| Startseite | Landingpage „Restaurant in Teheran“ |
 | --- | --- |
-| ![Home page](docs/screenshots/home.webp) | ![City page](docs/screenshots/city.webp) |
-| **"Restaurants in Tehran" landing page** | **Place page** |
-| ![Landing page](docs/screenshots/landing.webp) | ![Place page](docs/screenshots/place.webp) |
-| **Business onboarding wizard** | **Sign in** |
-| ![Business wizard](docs/screenshots/business.webp) | ![Login](docs/screenshots/login.webp) |
+| ![Startseite](docs/screenshots/home.webp) | ![Landingpage](docs/screenshots/landing.webp) |
+| **Ortsseite** | **Registrierungsassistent für Unternehmen** |
+| ![Ortsseite](docs/screenshots/place.webp) | ![Registrierungsassistent](docs/screenshots/business.webp) |
 
-<p align="center"><img src="docs/screenshots/mobile.webp" alt="Mobile home page" width="260" /></p>
+## Technologien
 
-## Tech stack
-
-| Layer | Technology |
+| Bereich | Technologie |
 | --- | --- |
 | Frontend | **Next.js 16** (App Router, Cache Components, Partial Prerendering, `proxy.ts`), **React 19**, **TypeScript** (strict) |
-| UI | **Tailwind CSS 4** design tokens, **shadcn/ui** (Radix) in RTL mode, Vazirmatn font, lucide icons, light/dark themes |
-| Forms & data | React Hook Form + **Zod 4**, **TanStack Query 5**, Leaflet maps (OpenStreetMap) |
+| UI | **Tailwind CSS 4** mit Design-Tokens, **shadcn/ui** (Radix) im RTL-Modus, Schrift Vazirmatn, lucide-Icons, helles und dunkles Theme |
+| Formulare & Daten | React Hook Form + **Zod 4**, **TanStack Query 5**, Leaflet-Karten (OpenStreetMap) |
 | Backend | **Django 6.1**, **Django REST Framework**, drf-spectacular (OpenAPI / Swagger) |
-| Database | **MongoDB 8** through the official `django-mongodb-backend` (ORM, migrations, admin), `2dsphere` geo index, weighted text index |
-| Auth | JWT (simplejwt) with rotating refresh tokens and custom revocation, stored in **httpOnly cookies** behind a Next.js BFF |
-| AI | **OpenAI Responses API**: tool calling, strict JSON-schema structured output, streaming, `store=false` |
-| Media | Pillow pipeline (verify → EXIF-rotate → downscale → WebP + thumbnails), local or S3-compatible storage |
-| Quality | pytest (173 tests), Vitest, Ruff, Black, ESLint, Prettier, GitHub Actions CI |
-| Infra | Docker Compose (Mongo, backend, frontend, mongo-express), Vercel-ready frontend |
+| Datenbank | **MongoDB 8** über das offizielle `django-mongodb-backend` (ORM, Migrationen, Admin), `2dsphere`-Geoindex, gewichteter Textindex |
+| Authentifizierung | JWT (simplejwt) mit rotierenden Refresh-Tokens und eigener Sperrlogik, gespeichert in **httpOnly-Cookies** hinter einem Next.js-BFF |
+| KI | **OpenAI Responses API**: Tool Calling, strikte Ausgabe per JSON-Schema, Streaming, `store=false` |
+| Medien | Pillow-Pipeline (prüfen → EXIF-Drehung → verkleinern → WebP + Thumbnails), lokal oder S3-kompatibel |
+| Qualität | pytest (173 Tests), Vitest, Ruff, Black, ESLint, Prettier, CI mit GitHub Actions |
+| Infrastruktur | Docker Compose (MongoDB, Backend, Frontend, mongo-express), Frontend bereit für Vercel |
 
-## Architecture
+## Architektur
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|pages, RSC| N[Next.js 16<br/>BFF + SSR/PPR]
-    B -->|/api/backend/*<br/>same-origin, SSE| N
-    N -->|JWT from httpOnly cookie| D[Django REST API]
+    B[Browser] -->|Seiten, RSC| N[Next.js 16<br/>BFF + SSR/PPR]
+    B -->|/api/backend/*<br/>gleiche Origin, SSE| N
+    N -->|JWT aus httpOnly-Cookie| D[Django REST API]
     D --> M[(MongoDB)]
-    D -->|tools, structured output| O[OpenAI Responses API]
-    O -.->|function calls| D
+    D -->|Tools, strukturierte Ausgabe| O[OpenAI Responses API]
+    O -.->|Function Calls| D
 ```
 
-### One chat turn
+### Ablauf einer Chat-Anfrage
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant N as Next.js proxy
-    participant D as Django orchestrator
+    participant U as Nutzer
+    participant N as Next.js-Proxy
+    participant D as Django-Orchestrator
     participant O as OpenAI
     participant DB as MongoDB
     U->>N: POST /api/backend/chat/stream
-    N->>D: forward (access token attached, refreshed if needed)
-    D->>O: instructions + history + tools (stream)
-    loop up to N tool rounds
-        O-->>D: function call (search_places, get_menu, …)
-        D->>DB: query approved places only
-        D-->>O: function output
+    N->>D: weiterleiten (Access-Token angehängt, bei Bedarf erneuert)
+    D->>O: Instruktionen + Verlauf + Tools (Stream)
+    loop bis zu N Tool-Runden
+        O-->>D: Function Call (search_places, get_menu, …)
+        D->>DB: Abfrage nur freigegebener Orte
+        D-->>O: Ergebnis des Tools
     end
-    O-->>D: streamed JSON {text, blocks, suggestions}
-    D->>D: validate IDs, hydrate prices from DB,<br/>recompute itinerary budget
+    O-->>D: gestreamtes JSON {text, blocks, suggestions}
+    D->>D: IDs prüfen, Preise aus der DB ergänzen,<br/>Budget des Reiseplans neu berechnen
     D-->>U: SSE: meta · status · delta · block · done
 ```
 
-### Engineering highlights
+### Technische Schwerpunkte
 
-- **Grounded AI, not prompt-only guardrails.** The model returns IDs inside a strict JSON schema
-  and never sends names, photos or prices itself. The server checks that every `place_id` exists
-  and is approved and that menu items belong to that place. It then fills in real prices,
-  recomputes itinerary totals and the per-category budget split, and stores any inconsistency for
-  admin review.
-- **Streaming that feels instant.** The answer text is the first field of the structured output.
-  A small incremental JSON decoder streams it to the user while the richer blocks are still being
-  generated. Under ASGI, the synchronous turn runs in a worker thread bridged to an async
-  generator, with heartbeats so proxies don't time out.
-- **Tokens never touch JavaScript.** A backend-for-frontend layer in Next.js keeps JWTs in
-  httpOnly cookies and proxies `/api/backend/*` (including SSE). It refreshes access tokens
-  transparently, and a short grace window keeps parallel refreshes from logging users out.
-  Password changes invalidate every outstanding refresh token.
-- **MongoDB with the Django ORM.** It runs on the official backend with `ObjectId` primary keys.
-  simplejwt's blacklist assumes integer keys, so token revocation is replaced with a custom
-  model. Geo and weighted text indexes are created in migrations.
-- **Fair ranking.** `rank_score` blends the admin score, a **Bayesian-smoothed** user rating (so
-  one 5★ review can't beat fifty 4.6★ ones) and a featured flag. The weights are editable at
-  runtime.
-- **Cost and abuse controls.** Per-user throttles, a daily message cap, one active stream per
-  user, caps on output tokens, total tokens per request and tool rounds, a honeypot and rate
-  limit on the contact form, and a per-model pricing table for the admin cost dashboard.
-- **RTL done properly.** Logical spacing utilities everywhere, with physical sides only for
-  embedded LTR inputs such as prices and passwords. Persian digits, Toman formatting and Jalali
-  dates come from `Intl`.
+- **Fundierte KI statt reiner Prompt-Regeln.** Das Modell liefert nur IDs innerhalb eines strikten
+  JSON-Schemas und sendet nie selbst Namen, Fotos oder Preise. Der Server prüft, ob jede `place_id`
+  existiert und freigegeben ist und ob Menüpunkte zum jeweiligen Ort gehören. Danach ergänzt er die
+  echten Preise, berechnet Summen und Budgetaufteilung des Reiseplans neu und speichert jede
+  Unstimmigkeit für die Admin-Prüfung.
+- **Streaming, das sich sofort anfühlt.** Der Antworttext ist das erste Feld der strukturierten
+  Ausgabe. Ein kleiner inkrementeller JSON-Decoder streamt ihn an den Nutzer, während die
+  aufwendigeren Blöcke noch entstehen. Unter ASGI läuft die synchrone Verarbeitung in einem
+  Worker-Thread, angebunden über einen asynchronen Generator, mit Heartbeats gegen Proxy-Timeouts.
+- **Tokens erreichen nie JavaScript.** Eine Backend-for-Frontend-Schicht in Next.js hält die JWTs in
+  httpOnly-Cookies und leitet `/api/backend/*` (inklusive SSE) weiter. Access-Tokens werden
+  transparent erneuert; ein kurzes Toleranzfenster verhindert Abmeldungen bei parallelen Refreshes.
+  Eine Passwortänderung macht alle bestehenden Refresh-Tokens ungültig.
+- **MongoDB mit dem Django-ORM.** Das offizielle Backend mit `ObjectId`-Primärschlüsseln. Da die
+  Blacklist von simplejwt Integer-Schlüssel voraussetzt, ersetzt ein eigenes Modell die
+  Token-Sperrung. Geo- und gewichtete Textindizes entstehen in Migrationen.
+- **Faires Ranking.** `rank_score` kombiniert den Admin-Score, eine **Bayes-geglättete**
+  Nutzerbewertung (eine einzelne 5★-Bewertung schlägt nicht fünfzig 4,6★-Bewertungen) und ein
+  Hervorhebungs-Flag. Die Gewichte sind zur Laufzeit änderbar.
+- **Kosten- und Missbrauchsschutz.** Throttling pro Nutzer, Tageslimit für Nachrichten, ein aktiver
+  Stream pro Nutzer, Obergrenzen für Ausgabe-Tokens, Gesamt-Tokens und Tool-Runden pro Anfrage,
+  Honeypot und Rate-Limit im Kontaktformular sowie eine Preistabelle pro Modell für das
+  Kosten-Dashboard.
+- **Sauberes RTL.** Durchgehend logische Abstandsklassen, physische Seiten nur für eingebettete
+  LTR-Eingaben wie Preise und Passwörter. Persische Ziffern, Toman-Formatierung und Jalali-Datum
+  über `Intl`.
 
-More detail: [docs/architecture.md](docs/architecture.md).
+Weitere Details: [docs/architecture.md](docs/architecture.md).
 
-## Project structure
+## Projektstruktur
 
 ```
-backend/                 Django 6.1 + DRF (MongoDB only)
-  apps/accounts/         custom user (email / Iranian mobile / username), roles, JWT, revocation
-  apps/places/           provinces, cities, categories, tags, places, menus, reviews, search, ranking, SEO data
-  apps/chat/             AI orchestrator, tools, schemas, hydration & budget validation, SSE
-  apps/core/             site settings, image pipeline, storage, contact messages, Persian errors
+backend/                 Django 6.1 + DRF (nur MongoDB)
+  apps/accounts/         eigenes User-Modell (E-Mail / Mobilnummer / Benutzername), Rollen, JWT, Token-Sperre
+  apps/places/           Provinzen, Städte, Kategorien, Tags, Orte, Menüs, Bewertungen, Suche, Ranking, SEO-Daten
+  apps/chat/             KI-Orchestrator, Tools, Schemas, Validierung & Budgetprüfung, SSE
+  apps/core/             Einstellungen, Bild-Pipeline, Storage, Kontaktnachrichten, persische Fehlermeldungen
 frontend/                Next.js 16 + TypeScript
-  src/app/               routes: (site), (chat), (auth), admin, api/ (BFF)
-  src/components/        chat, blocks, business wizard/editor, admin, SEO, UI kit
-  src/lib/               API clients, server-side cached fetchers, formatting, SEO helpers
-docs/                    architecture notes, Persian README, screenshots
-docker-compose.yml       mongo + backend + frontend (+ mongo-express in the dev profile)
+  src/app/               Routen: (site), (chat), (auth), admin, api/ (BFF)
+  src/components/        Chat, Antwortblöcke, Registrierungsassistent/Editor, Admin, SEO, UI-Bibliothek
+  src/lib/               API-Clients, serverseitig gecachte Abfragen, Formatierung, SEO-Helfer
+docs/                    Architektur und Screenshots
+docker-compose.yml       MongoDB + Backend + Frontend (+ mongo-express im dev-Profil)
 ```
 
-## Getting started
+## Installation
 
-### Prerequisites
+### Voraussetzungen
 
-- **Docker + Docker Compose**, *or* Python 3.13+, Node.js 22+ and MongoDB 8
-- An OpenAI API key (only needed for the chat; every other page works without it)
+- **Docker + Docker Compose** *oder* Python 3.13+, Node.js 22+ und MongoDB 8
+- Ein OpenAI-API-Schlüssel (nur für den Chat nötig; alle anderen Seiten funktionieren ohne)
 
-### With Docker
+### Mit Docker
 
 ```bash
-cp backend/.env.example backend/.env       # set DJANGO_SECRET_KEY and OPENAI_API_KEY
+cp backend/.env.example backend/.env       # DJANGO_SECRET_KEY und OPENAI_API_KEY setzen
 docker compose --profile dev up --build
 docker compose exec backend python manage.py create_admin --username admin
-docker compose exec backend python manage.py seed   # provinces, cities, categories, sample places
+docker compose exec backend python manage.py seed   # Provinzen, Städte, Kategorien, Beispielorte
 ```
 
-| Service | URL |
+| Dienst | URL |
 | --- | --- |
 | Website | http://localhost:3000 |
-| Admin panel | http://localhost:3000/admin |
-| API docs (Swagger) | http://localhost:8000/api/docs/ |
-| Django admin (fallback) | http://localhost:8000/django-admin/ |
-| mongo-express (dev profile) | http://localhost:8081 |
+| Admin-Panel | http://localhost:3000/admin |
+| API-Dokumentation (Swagger) | http://localhost:8000/api/docs/ |
+| Django-Admin (Fallback) | http://localhost:8000/django-admin/ |
+| mongo-express (dev-Profil) | http://localhost:8081 |
 
-### Without Docker
+### Ohne Docker
 
 ```bash
 # Backend
@@ -212,101 +214,102 @@ python manage.py create_admin --username admin
 python manage.py seed
 python manage.py runserver 8000
 
-# Frontend (second terminal)
+# Frontend (zweites Terminal)
 cd frontend
 cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-The `seed` command creates all 31 provinces, their main cities, a category tree and tags, plus 36
-clearly labelled **sample places** in Tehran and Gorgan with generated artwork. Sample places are
-`noindex` and stay out of the sitemap. Use `seed --no-samples` for a clean production database.
+Der Befehl `seed` legt alle 31 Provinzen mit ihren wichtigsten Städten, einen Kategoriebaum und Tags
+an, dazu 36 deutlich gekennzeichnete **Beispielorte** in Teheran und Gorgan mit generierten Grafiken.
+Beispielorte sind `noindex` und fehlen in der Sitemap. Für eine saubere Produktionsdatenbank
+`seed --no-samples` verwenden.
 
-> **Note:** OpenAI rejects requests from Iranian IP addresses. Host the backend outside Iran, or
-> point `OPENAI_BASE_URL` to a compatible gateway.
+> **Hinweis:** OpenAI lehnt Anfragen von iranischen IP-Adressen ab. Das Backend daher außerhalb des
+> Iran hosten oder `OPENAI_BASE_URL` auf ein kompatibles Gateway setzen.
 
-## Configuration
+## Konfiguration
 
-All configuration is read from environment variables. Full annotated lists are in
-[`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example).
+Die gesamte Konfiguration erfolgt über Umgebungsvariablen. Vollständige, kommentierte Listen stehen
+in [`backend/.env.example`](backend/.env.example) und [`frontend/.env.example`](frontend/.env.example).
 
-| Variable | Where | Purpose |
+| Variable | Ort | Zweck |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | backend | Django basics |
-| `MONGODB_URI`, `MONGODB_DB_NAME` | backend | Database connection (works with MongoDB Atlas) |
-| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL` | backend | The frontend's public origin |
-| `PUBLIC_BACKEND_URL` | backend | Public URL used to build media links |
-| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | backend | AI provider (server-side only, never exposed) |
-| `CHAT_DAILY_MESSAGE_LIMIT`, `THROTTLE_*` | backend | Abuse and cost limits |
-| `NEXT_PUBLIC_SITE_URL` | frontend | Canonical URLs, sitemap, Open Graph |
-| `BACKEND_INTERNAL_URL` | frontend | Where the Next.js server reaches Django |
-| `NEXT_PUBLIC_MEDIA_ORIGIN` | frontend | Origin of uploaded images (for `next/image`) |
-| `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_NAME_EN` | frontend | Brand name (defaults: جاجو / Jaajoo) |
-| `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM`, `NEXT_PUBLIC_TELEGRAM` | frontend | Optional public contact channels |
+| `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | Backend | Django-Grundeinstellungen |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | Backend | Datenbankverbindung (funktioniert mit MongoDB Atlas) |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `FRONTEND_URL` | Backend | Öffentliche Origin des Frontends |
+| `PUBLIC_BACKEND_URL` | Backend | Öffentliche URL für Medien-Links |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | Backend | KI-Anbieter (nur serverseitig, nie öffentlich) |
+| `CHAT_DAILY_MESSAGE_LIMIT`, `THROTTLE_*` | Backend | Missbrauchs- und Kostenlimits |
+| `NEXT_PUBLIC_SITE_URL` | Frontend | Canonical-URLs, Sitemap, Open Graph |
+| `BACKEND_INTERNAL_URL` | Frontend | Adresse, unter der der Next.js-Server Django erreicht |
+| `NEXT_PUBLIC_MEDIA_ORIGIN` | Frontend | Origin der hochgeladenen Bilder (für `next/image`) |
+| `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_NAME_EN` | Frontend | Markenname (Standard: جاجو / Jaajoo) |
+| `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_INSTAGRAM`, `NEXT_PUBLIC_TELEGRAM` | Frontend | Optionale öffentliche Kontaktkanäle |
 
 ## Deployment
 
-### Frontend on Vercel
+### Frontend auf Vercel
 
-1. Import the repository in Vercel and set **Root Directory** to `frontend`. Vercel detects
-   Next.js automatically; no `vercel.json` is needed.
-2. Add the environment variables:
+1. Repository in Vercel importieren und als **Root Directory** `frontend` wählen. Next.js wird
+   automatisch erkannt; eine `vercel.json` ist nicht nötig.
+2. Umgebungsvariablen setzen:
 
-   | Variable | Example |
+   | Variable | Beispiel |
    | --- | --- |
-   | `NEXT_PUBLIC_SITE_URL` | `https://jaajoo.vercel.app` (or your custom domain) |
-   | `BACKEND_INTERNAL_URL` | `https://api.your-domain.com` |
-   | `NEXT_PUBLIC_MEDIA_ORIGIN` | `https://api.your-domain.com` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://jaajoo.vercel.app` (oder eigene Domain) |
+   | `BACKEND_INTERNAL_URL` | `https://api.ihre-domain.de` |
+   | `NEXT_PUBLIC_MEDIA_ORIGIN` | `https://api.ihre-domain.de` |
    | `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_NAME_EN` | `جاجو` / `Jaajoo` |
 
-3. Deploy. The chat proxy route sets `maxDuration = 300` so long streamed answers aren't cut off.
-   Auth cookies are `Secure` in production, which Vercel's HTTPS handles.
+3. Deployen. Die Proxy-Route des Chats setzt `maxDuration = 300`, damit lange gestreamte Antworten
+   nicht abbrechen. Auth-Cookies sind in Produktion `Secure`; Vercel stellt HTTPS bereit.
 
-The frontend builds and renders without a reachable backend: public pages fall back to empty
-data. Sign-in, chat and live listings need the API.
+Das Frontend lässt sich auch ohne erreichbares Backend bauen und ausliefern: Öffentliche Seiten
+zeigen dann leere Daten. Anmeldung, Chat und Ortslisten benötigen die API.
 
 ### Backend
 
-Any container host works (Railway, Render, Fly.io or a VPS) with the provided
-[`backend/Dockerfile`](backend/Dockerfile) and a MongoDB instance (for example MongoDB Atlas).
-For production:
+Jeder Container-Host eignet sich (Railway, Render, Fly.io oder ein VPS) mit dem vorhandenen
+[`backend/Dockerfile`](backend/Dockerfile) und einer MongoDB-Instanz (z. B. MongoDB Atlas). Für die
+Produktion:
 
-- Set `DJANGO_DEBUG=false` and a strong `DJANGO_SECRET_KEY`. Add the Vercel domain to
-  `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_URL`, and the API domain to
+- `DJANGO_DEBUG=false` und einen starken `DJANGO_SECRET_KEY` setzen. Die Vercel-Domain in
+  `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` und `FRONTEND_URL` eintragen, die API-Domain in
   `DJANGO_ALLOWED_HOSTS`.
-- Run `python manage.py migrate`, `create_admin` and `seed --no-samples` once.
-- Turn off response buffering for `/api/v1/chat/stream/` in your reverse proxy
-  (`proxy_buffering off` in nginx) so answers stream live.
-- With several workers, configure a shared cache such as Redis for throttling. For large uploads,
-  use `STORAGE_BACKEND=s3` with a CDN.
+- Einmalig `python manage.py migrate`, `create_admin` und `seed --no-samples` ausführen.
+- Im Reverse Proxy das Puffern für `/api/v1/chat/stream/` abschalten (`proxy_buffering off` in
+  nginx), damit Antworten live ankommen.
+- Bei mehreren Workern einen gemeinsamen Cache wie Redis für das Throttling konfigurieren; für viele
+  Uploads `STORAGE_BACKEND=s3` mit einem CDN nutzen.
 
-## Testing & quality
+## Tests & Codequalität
 
 ```bash
-# Backend: lint, format check, 173 tests (needs a running MongoDB)
+# Backend: Linting, Formatprüfung, 173 Tests (benötigt eine laufende MongoDB)
 cd backend && ruff check . && black --check . && pytest
 
-# Frontend: lint, types, formatting, unit tests, production build
+# Frontend: Linting, Typen, Formatierung, Unit-Tests, Produktions-Build
 cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test && npm run build
 ```
 
-GitHub Actions runs both pipelines on every push and pull request, with a MongoDB service
-container for the backend tests ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+GitHub Actions führt beide Pipelines bei jedem Push und Pull Request aus, für die Backend-Tests mit
+einem MongoDB-Service-Container ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ## Roadmap
 
-- [ ] OTP sign-in by SMS (the provider interface and endpoints already exist)
-- [ ] Photo uploads and moderation for visitor reviews
-- [ ] Map view with clustering on city pages
-- [ ] More cities, and an English UI
+- [ ] Anmeldung per SMS-Code (OTP; Schnittstelle und Endpunkte sind bereits vorhanden)
+- [ ] Foto-Uploads und Moderation für Nutzerbewertungen
+- [ ] Kartenansicht mit Clustering auf den Stadtseiten
+- [ ] Weitere Städte und eine englische Oberfläche
 
-## Author
+## Autor
 
-Built by **[@erfandeve](https://github.com/erfandeve)**. Feedback and suggestions are welcome:
-open an issue.
+Entwickelt von **[@erfandeve](https://github.com/erfandeve)**. Feedback und Vorschläge sind
+willkommen, gerne als Issue.
 
-## License
+## Lizenz
 
-No open-source license has been chosen yet; all rights reserved by the author. Please get in touch
-before reusing the code.
+Bisher ist keine Open-Source-Lizenz festgelegt; alle Rechte liegen beim Autor. Bitte vor einer
+Wiederverwendung des Codes Kontakt aufnehmen.
